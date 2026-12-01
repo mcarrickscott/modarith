@@ -548,24 +548,6 @@ def prop(n) :
     str+="\treturn -((n[{}]>>1)>>{}u);\n}}\n".format(N-1,WL-2)
     return str
 
-#propagate carries and add p if negative, propagate carries again
-def flat(n) :
-    str="//propagate carries and add p if negative, propagate carries again\n"
-    if makestatic :
-        str+="static "
-    if inline and makestatic:
-        str+="spint inline flatten(spint *n) {\n"
-    else :
-        str+="spint flatten(spint *n) {\n"
-    if E :
-        str+="\tspint q=((spint)1<<{}u);\n".format(base)
-    str+="\tspint carry=prop(n);\n"
-    str+=caddp(1)
-    str+="\t(void)prop(n);\n"
-    str+="\treturn (carry&1);\n"
-    str+="}\n"
-    return str
-
 #final subtract
 def modfsb(n) : 
     str="//Montgomery final subtract\n"
@@ -578,8 +560,11 @@ def modfsb(n) :
     if E: 
         str+="\tspint q=((spint)1<<{}u);\n".format(base)
     str+=subp(1)
-    str+="\treturn flatten(n);\n}\n"
-    #str+="\treturn;\n}\n"
+    str+="\tspint carry=prop(n);\n"
+    str+=caddp(1)
+    str+="\t(void)prop(n);\n"
+    str+="\treturn (carry&1);\n"
+    str+="}\n"
     return str
 
 #modular addition
@@ -662,9 +647,12 @@ def modsubf(n) :
     for i in range(0,N) :
         str+="\tn[{}]=a[{}]-b[{}];\n".format(i,i,i)
 
-    str+=addp(2)
-
-    str+="\t(void)prop(n);\n" 
+    if not veryfastsub :
+        str+=addp(2)
+        str+="\t(void)prop(n);\n" 
+    else :
+        for i in range(0,N) :
+            str+="\tn[{}]+=0x{:x};\n".format(i,pdg[i])
     str+="}\n"
     return str
 
@@ -1577,16 +1565,14 @@ def nres(n) :
 
 #convert back from Montgomery to integer form
 def redc(n) :
-    str="//Convert n back to normal form, m=redc(n) \n"
+    str="//Convert n back to normal canonical form, m=redc(n) \n"
     if makestatic :
         str+="static "
     str+="void redc{}(const spint *n,spint *m) {{\n".format(DECOR)
-    str+="\tint i;\n"
-    str+="\tspint c[{}];\n".format(N)
-    str+="\tc[0]=1;\n"
-    str+="\tfor (i=1;i<{};i++) {{\n".format(N)
-    str+="\t\tc[i]=0;\n"
-    str+="\t}\n"
+    str+="\tconst spint c[{}]={{1u,".format(N)
+    for i in range(1,N-1) :
+        str+="0u,"
+    str+="0u};\n"
     str+="\tmodmul{}(n,c,m);\n".format(DECOR)
     str+="\t(void)modfsb{}(m);\n".format(DECOR)
     str+="}\n"
@@ -1958,14 +1944,10 @@ def header() :
     print("#define MONTGOMERY")
     if prime[0].isalpha() :
         print("#define",prime.upper(),"\n")
-    if trin>0 :
-        print("#define MULBYINT")
-
 
 def functions() :
     print(intrinsics())
     print(prop(n))
-    print(flat(n))
     print(modfsb(n))
     print(modadd(n))
     print(modaddf(n))
@@ -2270,6 +2252,22 @@ if npp*(2**base-1)**2 < 2**limit :
     veryfastadd=True
     print("Very fast modular addition possible")
 
+veryfastsub=False
+pdg=[]
+if veryfastadd :
+# if all 2xlower digits of p to base b are greater than b, then fast subtract also possible
+    tp=p
+    veryfastsub=True
+    for i in range(0,N) :
+        d=tp%b
+        if i<N-1 and 2*d<b :
+            veryfastsub=False
+            break
+        pdg.append(2*d)
+        tp//=b
+if veryfastsub :
+    print("Very fast modular subtraction possible")
+
 # get M for pseudo-Mersenne 2^n-M
 M=0
 if PM :
@@ -2349,7 +2347,6 @@ with open('time.c', 'w') as f:
         print("#include <time.h>\n")
         print(intrinsics())
         print(prop(n))
-        print(flat(n))
         print(modfsb(n))
         print(modmul(n))
         print(nres(n))

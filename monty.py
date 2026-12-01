@@ -10,14 +10,14 @@
 #
 # X448=2^448-2^224-1
 #
+# and Montgomery-friendly primes of the form c.2^f-1 (of particular interest to isogeny-based crypto)
+#
 # requires addchain utility in the path - see https://github.com/mmcloughlin/addchain 
 #
 # How to use. 
-# (1) First execute this program: python3 monty.py 64 NIST256. Output code is written to file field.c or group.c
-# (2) All constants and inputs must be converted to Montgomery nresidue form by calling nres()
-# (3) All final outputs must be converted back to integer form by calling redc()
+# Simply execute this program: python3 monty.py 64 NIST256. Output code is written to file field.c
 #
-# The modulus can either be entered directly, or derived from the hard-wired name of an elliptic curve
+# The prime modulus can either be entered directly, or derived from the hard-wired name of an elliptic curve
 # Normally this will be the field prime modulus
 # However if the modulus is entered in decimal with two leading 0s, it is instead assumed to be a group 
 # order (a large prime factor of the number of points on a curve)
@@ -385,24 +385,6 @@ def prop(n) :
     str+="\treturn -((n[{}]>>1)>>{}u);\n}}\n".format(N-1,WL-2)
     return str
 
-#propagate carries and add p if negative, propagate carries again
-def flat(n) :
-    str="//propagate carries and add p if negative, propagate carries again\n"
-    if makestatic :
-        str+="static "
-    if inline and makestatic:
-        str+="spint inline flatten(spint *n) {\n"
-    else :
-        str+="spint flatten(spint *n) {\n"
-    if E :
-        str+="\tspint q=((spint)1<<{}u);\n".format(base)
-    str+="\tspint carry=prop(n);\n"
-    str+=caddp(1)
-    str+="\t(void)prop(n);\n"
-    str+="\treturn (carry&1);\n"
-    str+="}\n"
-    return str
-
 #final subtract
 def modfsb(n) : 
     str="//Montgomery final subtract\n"
@@ -415,8 +397,11 @@ def modfsb(n) :
     if E: 
         str+="\tspint q=((spint)1<<{}u);\n".format(base)
     str+=subp(1)
-    str+="\treturn flatten(n);\n}\n"
-    #str+="\treturn;\n}\n"
+    str+="\tspint carry=prop(n);\n"
+    str+=caddp(1)
+    str+="\t(void)prop(n);\n"
+    str+="\treturn (carry&1);\n"
+    str+="}\n"
     return str
 
 #modular addition
@@ -498,9 +483,12 @@ def modsubf(n) :
     for i in range(0,N) :
         str+="\tn[{}]=a[{}]-b[{}];\n".format(i,i,i)
 
-    str+=addp(2)
-
-    str+="\t(void)prop(n);\n" 
+    if not veryfastsub :
+        str+=addp(2)    # if a,b < 2p then  0 < 2p+a-b < 4p
+        str+="\t(void)prop(n);\n" 
+    else :
+        for i in range(0,N) :
+            str+="\tn[{}]+=0x{:x};\n".format(i,pdg[i])   # 2p+a-b without carry propagation, but all individual limbs of result > 0
     str+="}\n"
     return str
 
@@ -1409,50 +1397,18 @@ def nres(n) :
 
 #convert back from Montgomery to integer form
 def redc(n) :
-    str="//Convert n back to normal form, m=redc(n) \n"
+    str="//Convert n back to normal canonical form, m=redc(n) \n"
     if makestatic :
         str+="static "
     str+="void redc{}(const spint *n,spint *m) {{\n".format(DECOR)
-    str+="\tint i;\n"
-    str+="\tspint c[{}];\n".format(N)
-    str+="\tc[0]=1;\n"
-    str+="\tfor (i=1;i<{};i++) {{\n".format(N)
-    str+="\t\tc[i]=0;\n"
-    str+="\t}\n"
+    str+="\tconst spint c[{}]={{1u,".format(N)
+    for i in range(1,N-1) :
+        str+="0u,"
+    str+="0u};\n"
     str+="\tmodmul{}(n,c,m);\n".format(DECOR)
     str+="\t(void)modfsb{}(m);\n".format(DECOR)
     str+="}\n"
     return str 
-
-#Reduce double length mod p
-#def modred(n) :
-#    str="//reduce double length input to n-residue \n"
-#    if makestatic :
-#        str+="static "
-#    str+="void modred{}(const spint *n,spint *b) {{\n".format(DECOR)
-#    str+="\tint i;\n"
-#    if E :
-#        str+="\tconst spint h[{}]={{".format(N)
-#        for i in range(0,N-1) :
-#            str+=hex(twopn[i])
-#            str+="u,"
-#        str+=hex(twopn[N-1])
-#        str+="u};\n"
-#    str+="\tspint t[{}];\n".format(N)
-#    str+="\tfor (i=0;i<{};i++) {{\n".format (N)
-#    str+="\t\tb[i]=n[i];\n"
-#    str+="\t\tt[i]=n[i+{}];\n".format(N)
-#    str+="\t}\n"
-#    str+="\tnres{}(t,t);\n".format(DECOR)
-#    if E:
-#        str+="\tmodmul{}(t,h,t);\n".format(DECOR)
-#        str+="\tnres{}(b,b);\n".format(DECOR)
-#        str+="\tmodadd{}(b,t,b);\n".format(DECOR)
-#    else :
-#        str+="\tmodadd{}(b,t,b);\n".format(DECOR)
-#        str+="\tnres{}(b,b);\n".format(DECOR)
-#    str+="}\n"
-#    return str 
 
 #conditional swap -  see Santos and Scott eprint 2025
 def modcsw() :
@@ -1888,13 +1844,9 @@ def header() :
     print("#define MONTGOMERY")
     if prime[0].isalpha() :
         print("#define",prime.upper(),"\n")
-    if trin>0 :
-        print("#define MULBYINT")
-
 
 def functions() :
     print(prop(n))
-    print(flat(n))
     print(modfsb(n))
     print(modadd(n))
     print(modaddf(n))
@@ -2104,6 +2056,8 @@ if prime=="CSIDH512" :
 
 if prime=="ED324" :
     p=3*2**324-1
+    if WL==64:
+        base=56   
 
 if prime=="ED500" :
     p=27*2**500-1
@@ -2116,6 +2070,8 @@ if prime=="ED664" :
 
 if prime=="MIKE_FAST_1" :
     p=633*2**308-1
+    if WL==64:
+        base=56    # over-ride default
 
 if prime=="MIKE_FAST_3" :
     p=593*2**474-1
@@ -2125,9 +2081,13 @@ if prime=="MIKE_FAST_5" :
 
 if prime=="MIKE_CONSERVATIVE_1" :
     p=117*2**374-1
+    if WL==64:
+        base=56 
 
 if prime=="MIKE_CONSERVATIVE_3" :
     p=77*2**566-1
+    if WL==64:
+        base=59 
 
 if prime=="MIKE_CONSERVATIVE_5" :
     p=41*2**758-1
@@ -2234,12 +2194,26 @@ else :
 ppw,E,npp=process_prime(p,base,N)
 
 veryfastadd=False
-
 npp+=4*N+1  # can we afford some more extreme lazy reduction? 2x2=4, plus one for carry-in
-
 if npp*(2**base-1)**2 < 2**limit :
     veryfastadd=True
     print("Very fast modular addition possible")
+
+veryfastsub=False
+pdg=[]
+if veryfastadd :
+# if all 2xlower digits of p to base b are greater than b, then fast subtract also possible
+    tp=p
+    veryfastsub=True
+    for i in range(0,N) :
+        d=tp%b
+        if i<N-1 and 2*d<b :
+            veryfastsub=False
+            break
+        pdg.append(2*d)
+        tp//=b
+if veryfastsub :
+    print("Very fast modular subtraction possible")
 
 # get M for pseudo-Mersenne 2^n-M
 M=0
@@ -2286,15 +2260,10 @@ if ndash==1 :
 c=(R*R)%p              # Montgomery constant
 cw=makebig(c,base,N)
 
-
-# generate fused WL-bit modular multiplication and squaring code for shaped prime
-# where the unsaturated radix is 2^base and base<WL
-
 from contextlib import redirect_stdout
 
 # Note that the accumulated partial products must not exceed the double precision limit. 
 # If NOT using karatsuba this limit can be 2**(2*WL), otherwise 2**(2*WL-1)
-# If NOT using karatsuba use unsigned integer types to store limbs, otherwise use signed types
 
 makestatic=False
 DECOR=""
@@ -2420,8 +2389,8 @@ for i in range(0,1000) :
         arr_z = (c_uint32 * N)(*za)
         lib.nres(arr_x,arr_x)
         lib.nres(arr_y,arr_y)
-        lib.modadd(arr_x,arr_y,arr_t)
-        lib.modsub(arr_x,arr_y,arr_z)
+        lib.modaddf(arr_x,arr_y,arr_t)
+        lib.modsubf(arr_x,arr_y,arr_z)
         lib.modmul(arr_t,arr_z,arr_x)
         lib.modsqr(arr_x,arr_z)
         lib.modinv(arr_z,None,arr_z)
@@ -2443,8 +2412,8 @@ for i in range(0,1000) :
         arr_z = (c_uint64 * N)(*za)
         lib.nres(arr_x,arr_x)
         lib.nres(arr_y,arr_y)
-        lib.modadd(arr_x,arr_y,arr_t)
-        lib.modsub(arr_x,arr_y,arr_z)
+        lib.modaddf(arr_x,arr_y,arr_t)
+        lib.modsubf(arr_x,arr_y,arr_z)
         lib.modmul(arr_t,arr_z,arr_x)
         lib.modsqr(arr_x,arr_z)
         lib.modinv(arr_z,None,arr_z)
@@ -2486,7 +2455,6 @@ with open('time.c', 'w') as f:
             print("#include <x86intrin.h>\n")
 
         print(prop(n))
-        print(flat(n))
         print(modfsb(n))
         print(modmul(n))
         print(nres(n))
@@ -2543,8 +2511,7 @@ lines=f.readlines()
 info=lines[1].split()
 
 print("Code size using -Os = ",info[0])
-#subprocess.call("rm size.txt",shell=True)    
-#subprocess.call("rm "+fnameo,shell=True)   
+
 os.remove("size.txt")
 os.remove(fnameo)
 
@@ -2568,12 +2535,13 @@ with open(fnamec, 'w') as f:
 
 f.close()
 
+os.remove("ac.txt") # remove addchain left-overs
+
 if formatted :
     subprocess.call("clang-format -i "+fnamec, shell=True)  # tidy up the format
 
 if check: 
     subprocess.call("cppcheck --enable=all --addon=misc  --suppress=unusedFunction --suppress=missingIncludeSystem --suppress=checkersReport "+fnamec, shell=True)  # tidy up the format
-
 
 if field :
     print("field code is in field.c")

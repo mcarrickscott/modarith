@@ -363,18 +363,18 @@ def prop(n,base) :
     return str
 
 #propagate carries and add p if negative, propagate carries again
-def flat(n,base) :
-    mask=(1<<base)-1
-    str="//propagate carries and add p if negative, propagate carries again\n"
-    str+="#[allow(unused_variables)]\n"
-    str+="#[inline]\n"
-    str+="fn flatten(n: &mut [SPINT;{}]) -> SPINT {{\n".format(N)
-    str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
-    str+="\tlet carry=prop(n);\n"
-    str+=caddp(1)
-    str+="\tprop(n);\n"
-    str+="\treturn carry&1;\n}\n"
-    return str
+#def flat(n,base) :
+#    mask=(1<<base)-1
+#    str="//propagate carries and add p if negative, propagate carries again\n"
+#    str+="#[allow(unused_variables)]\n"
+#    str+="#[inline]\n"
+#    str+="fn flatten(n: &mut [SPINT;{}]) -> SPINT {{\n".format(N)
+#    str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
+#    str+="\tlet carry=prop(n);\n"
+#    str+=caddp(1)
+#    str+="\tprop(n);\n"
+#    str+="\treturn carry&1;\n}\n"
+#    return str
 
 #final subtract
 def modfsb(n,base) : 
@@ -387,7 +387,10 @@ def modfsb(n,base) :
     str+="fn modfsb(n: &mut[SPINT;{}]) -> SPINT {{\n".format(N)
     str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
     str+=subp(1)
-    str+="\treturn flatten(n);\n}\n"
+    str+="\tlet carry=prop(n);\n"
+    str+=caddp(1)
+    str+="\tprop(n);\n"
+    str+="\treturn carry&1;\n}\n"
     return str
 
 #modular addition
@@ -470,10 +473,12 @@ def modsubf(n,base) :
     
     for i in range(0,N) :
         str+="\tn[{}]=n[{}]-b[{}];\n".format(i,i,i)
-    
-    str+=addp(2)
-    
-    str+="\tprop(n);\n"    
+    if not veryfastsub :
+        str+=addp(2)
+        str+="\tprop(n);\n"    
+    else :
+        for i in range(0,N) :
+            str+="\tn[{}]+=0x{:x};\n".format(i,pdg[i])
     str+="\treturn;\n}\n"
     return str
 
@@ -2041,6 +2046,22 @@ if npp*(2**base-1)**2 < 2**limit :
     veryfastadd=True
     print("Very fast modular addition possible")
 
+veryfastsub=False
+pdg=[]
+if veryfastadd :
+# if all 2xlower digits of p to base b are greater than b, then fast subtract also possible
+    tp=p
+    veryfastsub=True
+    for i in range(0,N) :
+        d=tp%b
+        if i<N-1 and 2*d<b :
+            veryfastsub=False
+            break
+        pdg.append(2*d)
+        tp//=b
+if veryfastsub :
+    print("Very fast modular subtraction possible")
+
 # get M for pseudo-Mersenne 2^n-M
 M=0
 if PM :
@@ -2112,7 +2133,7 @@ with open('time.rs', 'w') as f:
         print("pub type DPINT = u{};".format(2*WL))
         print("pub type SDPINT = i{};".format(2*WL))
         print(prop(n,base))
-        print(flat(n,base))
+        #print(flat(n,base))
         print(modfsb(n,base))
         #if trin==0 :
         #    print(modint())
@@ -2161,7 +2182,7 @@ with open(fname, 'w') as f:
             print("type SDPINT = i{};".format(2*WL))
 
         print(prop(n,base))
-        print(flat(n,base))
+        #print(flat(n,base))
         print(modfsb(n,base))
         print(modadd(n,base))
         print(modaddf(n,base))
@@ -2206,10 +2227,6 @@ with open(fname, 'w') as f:
             print("pub const PMOD8: usize = {};\n".format(p%8))
             print("pub const MERSENNE: bool = false;")
             print("pub const MONTGOMERY: bool = true;\n")
-            if trin>0 :
-                print("pub const MULBYINT: bool = true;\n")
-            else :
-                print("pub const MULBYINT: bool = false;\n")
         else :
             print("const NLIMBS: usize = {};".format(N))
             print("const RADIX: usize = {};".format(base))
@@ -2218,10 +2235,6 @@ with open(fname, 'w') as f:
             print("const MERSENNE: bool = false;")
             print("const PMOD8: usize = {};\n".format(p%8))
             print("const MONTGOMERY: bool = true;\n")
-            if trin>0 :
-                print("const MULBYINT: bool = true;\n")
-            else :
-               print("const MULBYINT: bool = false;\n")
 f.close()
 
 os.remove("ac.txt")

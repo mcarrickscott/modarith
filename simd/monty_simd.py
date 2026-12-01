@@ -419,27 +419,6 @@ def prop(n) :
     #str+="\treturn -((n[{}]>>1)>>{}u);\n}}\n".format(N-1,WL-2)
     return str
 
-#propagate carries and add p if negative, propagate carries again
-def flat(n) :
-    str="//propagate carries and add p if negative, propagate carries again\n"
-    if makestatic :
-        str+="static "
-    if inline and makestatic:
-        str+="spint inline flatten(spint *n) {\n"
-    else :
-        str+="spint flatten(spint *n) {\n"
-    if E :
-        str+="\tint q=(1<<{}u);\n".format(base)
-    str+="\tspint one=MR_SET_ALL_LANES_TO_CONSTANT(1);\n"
-    str+="\tspint carry=prop(n);\n"
-    str+="\tspint mpy;\n"
-    str+=caddp(1)
-    str+="\t(void)prop(n);\n"
-    str+="\treturn MR_AND(carry,one);\n"
-    #str+="\treturn (carry&1);\n"
-    str+="}\n"
-    return str
-
 #final subtract
 def modfsb(n) : 
     str="//Montgomery final subtract\n"
@@ -453,9 +432,15 @@ def modfsb(n) :
         str+="\tint q=(1<<{}u);\n".format(base)
     str+="\tspint mpy;\n" 
     str+=subp(1)
-    str+="\treturn flatten(n);\n}\n"
-    #str+="\treturn;\n}\n"
+    str+="\tspint one=MR_SET_ALL_LANES_TO_CONSTANT(1);\n"
+    str+="\tspint carry=prop(n);\n"
+    str+=caddp(1)
+    str+="\t(void)prop(n);\n"
+    str+="\treturn MR_AND(carry,one);\n"
+    #str+="\treturn (carry&1);\n"
+    str+="}\n"
     return str
+
 
 #modular addition
 def modadd(n) :
@@ -545,10 +530,13 @@ def modsubf(n) :
     for i in range(0,N) :
         str+="\tn[{}]=MR_SUB32U(a[{}],b[{}]);\n".format(i,i,i)
         #str+="\tn[{}]=a[{}]-b[{}];\n".format(i,i,i)
-    
-    str+=addp(2)
-
-    str+="\t(void)prop(n);\n" 
+    if not veryfastsub :
+        str+=addp(2)
+        str+="\t(void)prop(n);\n" 
+    else :
+        for i in range(0,N) :
+            str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT(0x{:x}u);\n".format(pdg[i])
+            str+="\tn[{}]=MR_ADD32U(n[{}],mpy);\n".format(i,i)
     str+="}\n"
     return str
 
@@ -2150,14 +2138,10 @@ def header() :
     print("#define MONTGOMERY")
     if prime[0].isalpha() :
         print("#define",prime.upper(),"\n")
-    if trin>0 :
-        print("#define MULBYINT")
-
 
 def functions() :
     #print(intrinsics())
     print(prop(n))
-    print(flat(n))
     print(modfsb(n))
     print(modadd(n))
     print(modaddf(n))
@@ -2470,6 +2454,22 @@ if npp*(2**base-1)**2 < 2**limit :
     veryfastadd=True
     print("Very fast modular addition possible")
 
+veryfastsub=False
+pdg=[]
+if veryfastadd :
+# if all 2xlower digits of p to base b are greater than b, then fast subtract also possible
+    tp=p
+    veryfastsub=True
+    for i in range(0,N) :
+        d=tp%b
+        if i<N-1 and 2*d<b :
+            veryfastsub=False
+            break
+        pdg.append(2*d)
+        tp//=b
+if veryfastsub :
+    print("Very fast modular subtraction possible")
+
 # get M for pseudo-Mersenne 2^n-M
 M=0
 if PM :
@@ -2552,7 +2552,6 @@ with open('time.c', 'w') as f:
             print("#include <x86intrin.h>\n")
         #print(intrinsics())
         print(prop(n))
-        print(flat(n))
         print(modfsb(n))
         print(modmul(n))
         print(nres(n))

@@ -188,19 +188,6 @@ def prop(n,base) :
     str+="\treturn ((n[{}] as SSPINT)>>{}) as SPINT;\n}}\n".format(N-1,WL-1)
     return str
 
-#propagate carries and add p if negative, propagate carries again
-def flat(n,base) :
-    mask=(1<<base)-1
-    str="//propagate carries and add p if negative, propagate carries again\n"
-    str+="#[allow(unused_variables)]\n"
-    str+="#[inline]\n"
-    str+="fn flatten(n: &mut [SPINT;{}]) -> SPINT {{\n".format(N)
-    str+="\tlet carry=prop(n);\n"
-    str+=caddp(1)
-    str+="\tprop(n);\n"
-    str+="\treturn carry&1;\n}\n"
-    return str
-
 #final subtract
 def modfsb(n,base) : 
     str="//Montgomery final subtract\n"
@@ -212,7 +199,10 @@ def modfsb(n,base) :
     str+="fn modfsb(n: &mut[SPINT;{}]) -> SPINT {{\n".format(N)
     #str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
     str+=subp(1)
-    str+="\treturn flatten(n);\n}\n"
+    str+="\tlet carry=prop(n);\n"
+    str+=caddp(1)
+    str+="\tprop(n);\n"
+    str+="\treturn carry&1;\n}\n"
     return str
 
 #modular addition
@@ -1526,7 +1516,6 @@ with open('time.rs', 'w') as f:
         print("pub type DPINT = u{};".format(2*WL))
         print("pub type SDPINT = i{};".format(2*WL))
         print(prop(n,base))
-        print(flat(n,base))
         print(modfsb(n,base))
         print(modmul(n,m,base))
         print(modsqr(n,m,base))
@@ -1562,7 +1551,6 @@ with open('field.rs', 'w') as f:
             print("type DPINT = u{};".format(2*WL))
             print("type SDPINT = i{};".format(2*WL))
         print(prop(n,base))
-        print(flat(n,base))
         print(modfsb(n,base))
         print(modmli(n,m,base))
         print(modadd(n,m,base))
@@ -1603,7 +1591,6 @@ with open('field.rs', 'w') as f:
             print("pub const PMOD8: usize = {};\n".format(p%8))
             print("pub const MERSENNE: bool = true;")
             print("pub const MONTGOMERY: bool = false;\n")
-            print("pub const MULBYINT: bool = true;\n")
         else :
             print("const NLIMBS: usize = {};".format(N))
             print("const RADIX: usize = {};".format(base))
@@ -1612,7 +1599,6 @@ with open('field.rs', 'w') as f:
             print("const PMOD8: usize = {};\n".format(p%8))
             print("const MERSENNE: bool = true;")
             print("const MONTGOMERY: bool = false;\n")
-            print("const MULBYINT: bool = true;\n")
 f.close()
 
 if formatted :

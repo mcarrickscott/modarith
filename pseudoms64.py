@@ -398,24 +398,6 @@ def prop(n) :
     str+="\treturn -((n[{}]>>1)>>{}u);\n}}\n".format(N-1,WL-2)
     return str
 
-
-#propagate carries and add p if negative, propagate carries again
-def flat(n) :
-    mask=(1<<base)-1
-    str="//propagate carries and add p if negative, propagate carries again\n"
-    if makestatic :
-        str+="static "
-    if inline and makestatic:
-        str+="spint inline flatten(spint *n) {\n"
-    else :
-        str+="spint flatten(spint *n) {\n"
-    str+="\tspint carry=prop(n);\n"
-    str+=caddp(1)
-    str+="\t(void)prop(n);\n"
-    str+="\treturn (carry&1);\n"
-    str+="}\n"
-    return str
-
 #final subtract
 def modfsb(n) : 
     str="//Montgomery final subtract\n"
@@ -426,7 +408,10 @@ def modfsb(n) :
     else :
         str+="spint modfsb{}(spint *n) {{\n".format(DECOR)
     str+=subp(1)
-    str+="\treturn flatten(n);\n"
+    str+="\tspint carry=prop(n);\n"
+    str+=caddp(1)
+    str+="\t(void)prop(n);\n"
+    str+="\treturn (carry&1);\n"
     str+="}\n"
     return str
 
@@ -1481,14 +1466,12 @@ def header() :
     print("#define Nbytes{} {}".format(DECOR,Nbytes))
     print("#define PMOD8{} {}\n".format(DECOR,p%8))
     print("#define MERSENNE")
-    print("#define MULBYINT")
     if prime[0].isalpha() :
         print("#define",prime,"\n")
 
 def functions() :
     print(intrinsics())
     print(prop(n))
-    print(flat(n))
     print(modfsb(n))
     print(modadd(n,m))
     print(modaddf(n,m))
@@ -1748,7 +1731,6 @@ with open('time.c', 'w') as f:
 
         print(intrinsics())
         print(prop(n))
-        print(flat(n))
         print(modfsb(n))
         print(modmul(n,m))
         print(modsqr(n,m))

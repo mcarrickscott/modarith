@@ -382,27 +382,6 @@ def prop(n) :
     #str+="\treturn -((n[{}]>>1)>>{}u);\n}}\n".format(N-1,WL-2)
     return str
 
-#propagate carries and add p if negative, propagate carries again
-def flat(n) :
-    str="//propagate carries and add p if negative, propagate carries again\n"
-    if makestatic :
-        str+="static "
-    if inline and makestatic:
-        str+="spint inline flatten(spint *n) {\n"
-    else :
-        str+="spint flatten(spint *n) {\n"
-    if E :
-        str+="\tint64_t q=((int64_t)1<<{}u);\n".format(base)
-    str+="\tspint one=MR_SET_ALL_LANES_TO_CONSTANT(1);\n"
-    str+="\tspint carry=prop(n);\n"
-    str+="\tspint mpy;\n"
-    str+=caddp(1)
-    str+="\t(void)prop(n);\n"
-    str+="\treturn MR_AND(carry,one);\n"
-    #str+="\treturn (carry&1);\n"
-    str+="}\n"
-    return str
-
 #final subtract
 def modfsb(n) : 
     str="//Montgomery final subtract\n"
@@ -416,8 +395,13 @@ def modfsb(n) :
         str+="\tint64_t q=((int64_t)1<<{}u);\n".format(base)
     str+="\tspint mpy;\n" 
     str+=subp(1)
-    str+="\treturn flatten(n);\n}\n"
-    #str+="\treturn;\n}\n"
+    str+="\tspint one=MR_SET_ALL_LANES_TO_CONSTANT(1);\n"
+    str+="\tspint carry=prop(n);\n"
+    str+=caddp(1)
+    str+="\t(void)prop(n);\n"
+    str+="\treturn MR_AND(carry,one);\n"
+    #str+="\treturn (carry&1);\n"
+    str+="}\n"
     return str
 
 #modular addition
@@ -2128,9 +2112,6 @@ def header() :
     print("#define MONTGOMERY")
     if prime[0].isalpha() :
         print("#define",prime.upper(),"\n")
-    if trin>0 :
-        print("#define MULBYINT")
-
 
 def functions() :
     print(prop(n))
