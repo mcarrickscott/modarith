@@ -2200,20 +2200,29 @@ if npp*(2**base-1)**2 < 2**limit :
     print("Very fast modular addition possible")
 
 veryfastsub=False
-pdg=[]
-if veryfastadd :
-# if all 2xlower digits of p to base b are greater than b, then fast subtract also possible
-    tp=p
-    veryfastsub=True
+if veryfastadd:
+# process prime limbs so that 2*limb>radix
+    pdg=makebig(p,base,N)
     for i in range(0,N) :
-        d=tp%b
-        if i<N-1 and 2*d<b :
-            veryfastsub=False
-            break
-        pdg.append(2*d)
-        tp//=b
-if veryfastsub :
-    print("Very fast modular subtraction possible")
+        pdg[i]*=2       # limbs of 2p      
+    dec=0
+    twiddle=False
+    for i in range(0,N-1) :
+        d=pdg[i]-dec
+        dec=0
+        if d<b :
+            twiddle=True
+            d+=b
+            dec+=1
+        pdg[i]=d
+    pdg[N-1]-=dec   
+#    for i in range(0,N) :
+#        print(hex(pdg[i]))
+    veryfastsub=True
+    if not twiddle :
+    	print("Very fast modular subtraction possible")
+    else :
+    	print("Very fast modular subtraction possible after pre-processing prime limbs")
 
 # get M for pseudo-Mersenne 2^n-M
 M=0
