@@ -315,24 +315,24 @@ def process_prime(p,base,N) :
 def caddp(x) :
     str=""
     for i in range(0,N) :
-        if ppw[i]==0 :
+        if pas[i]==0 :
             continue
-        if ppw[i]==-1:
+        if pas[i]==-1:
             str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT({}u);\n".format(x)
             str+="\tn[{}]=MR_SUB32U(n[{}],MR_AND(mpy,carry));\n".format(i,i)
             #str+="\tn[{}]-=(spint){}u&carry;\n".format(i,x)
             continue
-        if ppw[i]<0:
-            str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT(0x{:x}u);\n".format(-ppw[i]*x)
+        if pas[i]<0:
+            str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT(0x{:x}u);\n".format(-pas[i]*x)
             str+="\tn[{}]=MR_SUB32U(n[{}],MR_AND(mpy,carry));\n".format(i,i)
-            #str+="\tn[{}]-=((spint)0x{:x}u)&carry;\n".format(i,-ppw[i]*x)
+            #str+="\tn[{}]-=((spint)0x{:x}u)&carry;\n".format(i,-pas[i]*x)
             continue
-        str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT(0x{:x}u);\n".format(ppw[i]*x)
+        str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT(0x{:x}u);\n".format(pas[i]*x)
         str+="\tn[{}]=MR_ADD32U(n[{}],MR_AND(mpy,carry));\n".format(i,i)
-        #str+="\tn[{}]+=((spint)0x{:x}u)&carry;\n".format(i,ppw[i]*x)
-    if E:
-        str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT({}u*q);\n".format(x)
-        str+="\tn[{}]=MR_ADD32U(n[{}],MR_AND(mpy,carry));\n".format(N-1,N-1)
+        #str+="\tn[{}]+=((spint)0x{:x}u)&carry;\n".format(i,pas[i]*x)
+    #if E:
+    #    str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT({}u*q);\n".format(x)
+    #    str+="\tn[{}]=MR_ADD32U(n[{}],MR_AND(mpy,carry));\n".format(N-1,N-1)
         #str+="\tn[{}]+=((spint){}u*q)&carry;\n".format(N-1,x)
     return str
 
@@ -340,24 +340,24 @@ def caddp(x) :
 def addp(x) :
     str=""
     for i in range(0,N) :
-        if ppw[i]==0 :
+        if pas[i]==0 :
             continue
-        if ppw[i]==-1:
+        if pas[i]==-1:
             str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT({}u);\n".format(x)
             str+="\tn[{}]=MR_SUB32U(n[{}],mpy);\n".format(i,i)
             #str+="\tn[{}]-=(spint){};\n".format(i,x)
             continue
-        if ppw[i]<0:
-            str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT(0x{:x}u);\n".format(-ppw[i]*x)
+        if pas[i]<0:
+            str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT(0x{:x}u);\n".format(-pas[i]*x)
             str+="\tn[{}]=MR_SUB32U(n[{}],mpy);\n".format(i,i)
-            #str+="\tn[{}]-=((spint)0x{:x}u);\n".format(i,-ppw[i]*x)
+            #str+="\tn[{}]-=((spint)0x{:x}u);\n".format(i,-pas[i]*x)
             continue
-        str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT(0x{:x}u);\n".format(ppw[i]*x)
+        str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT(0x{:x}u);\n".format(pas[i]*x)
         str+="\tn[{}]=MR_ADD32U(n[{}],mpy);\n".format(i,i)
-        #str+="\tn[{}]+=((spint)0x{:x}u);\n".format(i,ppw[i]*x)
-    if E:
-        str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT({}u*q);\n".format(x)
-        str+="\tn[{}]=MR_ADD32U(n[{}],mpy);\n".format(N-1,N-1)
+        #str+="\tn[{}]+=((spint)0x{:x}u);\n".format(i,pas[i]*x)
+    #if E:
+    #    str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT({}u*q);\n".format(x)
+    #    str+="\tn[{}]=MR_ADD32U(n[{}],mpy);\n".format(N-1,N-1)
         #str+="\tn[{}]+=((spint){}u*q);\n".format(N-1,x)
     return str
 
@@ -380,9 +380,9 @@ def subp(x) :
         str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT(0x{:x}u);\n".format(ppw[i]*x)
         str+="\tn[{}]=MR_SUB32U(n[{}],mpy);\n".format(i,i)
         #str+="\tn[{}]-=(spint)0x{:x}u;\n".format(i,ppw[i]*x)
-    if E:
-        str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT({}u*q);\n".format(x)
-        str+="\tn[{}]=MR_SUB32U(n[{}],mpy);\n".format(N-1,N-1)
+    #if E:
+    #    str+="\tmpy=MR_SET_ALL_LANES_TO_CONSTANT({}u*q);\n".format(x)
+    #    str+="\tn[{}]=MR_SUB32U(n[{}],mpy);\n".format(N-1,N-1)
         #str+="\tn[{}]-=(spint){}u*q;\n".format(N-1,x)
     return str
 
@@ -428,8 +428,8 @@ def modfsb(n) :
         str+="spint inline modfsb{}(spint *n) {{\n".format(DECOR)
     else :
         str+="spint modfsb{}(spint *n) {{\n".format(DECOR)
-    if E: 
-        str+="\tint q=(1<<{}u);\n".format(base)
+    #if E: 
+    #    str+="\tint q=(1<<{}u);\n".format(base)
     str+="\tspint mpy;\n" 
     str+=subp(1)
     str+="\tspint one=MR_SET_ALL_LANES_TO_CONSTANT(1);\n"
@@ -453,8 +453,8 @@ def modadd(n) :
         str+="void modadd{}(const spint *a,const spint *b,spint *n) {{\n".format(DECOR)
     str+="\tspint mpy;\n"
 
-    if E: 
-        str+="\tint q=(1<<{}u);\n".format(base)
+    #if E: 
+    #    str+="\tint q=(1<<{}u);\n".format(base)
     str+="\tspint carry;\n"
     for i in range(0,N) :
         str+="\tn[{}]=MR_ADD32U(a[{}],b[{}]);\n".format(i,i,i)
@@ -498,8 +498,8 @@ def modsub(n) :
         str+="void modsub{}(const spint *a,const spint *b,spint *n) {{\n".format(DECOR)
     str+="\tspint mpy;\n"    
 
-    if E: 
-        str+="\tint q=(1<<{}u);\n".format(base)
+    #if E: 
+    #    str+="\tint q=(1<<{}u);\n".format(base)
     str+="\tspint carry;\n"
     
     for i in range(0,N) :
@@ -524,8 +524,8 @@ def modsubf(n) :
         str+="void modsubf{}(const spint *a,const spint *b,spint *n) {{\n".format(DECOR)
     str+="\tspint mpy;\n"    
 
-    if E: 
-        str+="\tint q=(1<<{}u);\n".format(base)
+    #if E: 
+    #    str+="\tint q=(1<<{}u);\n".format(base)
     
     for i in range(0,N) :
         str+="\tn[{}]=MR_SUB32U(a[{}],b[{}]);\n".format(i,i,i)
@@ -552,8 +552,8 @@ def modneg(n) :
     str+="\tspint mpy;\n"
     str+="\tspint zero=MR_ZERO();\n"
 
-    if E: 
-        str+="\tint q=(1<<{}u);\n".format(base)
+    #if E: 
+    #    str+="\tint q=(1<<{}u);\n".format(base)
     str+="\tspint carry;\n"
 
     for i in range(0,N) :
@@ -1827,8 +1827,8 @@ def modhaf(n) :
         str+="static "
     str+="void modhaf{}(spint *n) {{\n".format(DECOR)
     str+="\tspint lsb,one,d,mpy;\n"  
-    if E :
-        str+="\tint q=(1<<{}u);\n".format(base)    
+    #if E :
+    #    str+="\tint q=(1<<{}u);\n".format(base)    
     str+="\tspint t[{}];\n".format(N)
     str+="\t(void)prop(n);\n"
     str+="\tmodcpy{}(n,t);\n".format(DECOR)
@@ -2495,10 +2495,15 @@ if minus_ones>1 :
     print("Sorry - too many -1s for this script to handle")
     exit(1)
 
+pas=[]
+for i in range(0,N) :
+    pas.append(ppw[i])
+
 # get Montgomery modulus R
 if E :
     print("Extra virtual limb added")
     R=getR(n+base) # add extra "virtual" limb
+    pas[N-1]+=b
 else :
     R=getR(n)
 

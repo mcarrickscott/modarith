@@ -307,51 +307,51 @@ def process_prime(p,base,N) :
 def caddp(x) :
     str=""
     for i in range(0,N) :
-        if ppw[i]==0 :
+        if pas[i]==0 :
             continue
-        if ppw[i]==-1:
+        if pas[i]==-1:
             str+="\tn[{}]-=(spint){}u&carry;\n".format(i,x)
             continue
-        if ppw[i]<0:
-            str+="\tn[{}]-=((spint)0x{:x}u)&carry;\n".format(i,-ppw[i]*x)
+        if pas[i]<0:
+            str+="\tn[{}]-=((spint)0x{:x}u)&carry;\n".format(i,-pas[i]*x)
             continue
-        str+="\tn[{}]+=((spint)0x{:x}u)&carry;\n".format(i,ppw[i]*x)
-    if E:
-        str+="\tn[{}]+=((spint){}u*q)&carry;\n".format(N-1,x)
+        str+="\tn[{}]+=((spint)0x{:x}u)&carry;\n".format(i,pas[i]*x)
+    #if E:
+    #    str+="\tn[{}]+=((spint){}u*q)&carry;\n".format(N-1,x)
     return str
 
 #add x*p
 def addp(x) :
     str=""
     for i in range(0,N) :
-        if ppw[i]==0 :
+        if pas[i]==0 :
             continue
-        if ppw[i]==-1:
+        if pas[i]==-1:
             str+="\tn[{}]-=(spint){};\n".format(i,x)
             continue
-        if ppw[i]<0:
-            str+="\tn[{}]-=((spint)0x{:x}u);\n".format(i,-ppw[i]*x)
+        if pas[i]<0:
+            str+="\tn[{}]-=((spint)0x{:x}u);\n".format(i,-pas[i]*x)
             continue
-        str+="\tn[{}]+=((spint)0x{:x}u);\n".format(i,ppw[i]*x)
-    if E:
-        str+="\tn[{}]+=((spint){}u*q);\n".format(N-1,x)
+        str+="\tn[{}]+=((spint)0x{:x}u);\n".format(i,pas[i]*x)
+    #if E:
+    #    str+="\tn[{}]+=((spint){}u*q);\n".format(N-1,x)
     return str
 
 #subtract x*p
 def subp(x) :
     str=""
     for i in range(0,N) :
-        if ppw[i]==0 :
+        if pas[i]==0 :
             continue
-        if ppw[i]==-1:
+        if pas[i]==-1:
             str+="\tn[{}]+=(spint){}u;\n".format(i,x)
             continue
-        if ppw[i]<0:
-            str+="\tn[{}]+=(spint)0x{:x}u;\n".format(i,-ppw[i]*x)
+        if pas[i]<0:
+            str+="\tn[{}]+=(spint)0x{:x}u;\n".format(i,-pas[i]*x)
             continue
-        str+="\tn[{}]-=(spint)0x{:x}u;\n".format(i,ppw[i]*x)
-    if E:
-        str+="\tn[{}]-=(spint){}u*q;\n".format(N-1,x)
+        str+="\tn[{}]-=(spint)0x{:x}u;\n".format(i,pas[i]*x)
+    #if E:
+    #    str+="\tn[{}]-=(spint){}u*q;\n".format(N-1,x)
     return str
 
 # Propagate carries. Modified to please MISRA requirements and clang bug
@@ -414,8 +414,8 @@ def modadd(n) :
     else :
         str+="void modadd{}(const spint *a,const spint *b,spint *n) {{\n".format(DECOR)
     
-    if E: 
-        str+="\tspint q=((spint)1<<{}u);\n".format(base)
+    #if E: 
+    #    str+="\tspint q=((spint)1<<{}u);\n".format(base)
     str+="\tspint carry;\n"
     for i in range(0,N) :
         str+="\tn[{}]=a[{}]+b[{}];\n".format(i,i,i)
@@ -454,8 +454,8 @@ def modsub(n) :
         str+="void inline modsub{}(const spint *a,const spint *b,spint *n) {{\n".format(DECOR)
     else :
         str+="void modsub{}(const spint *a,const spint *b,spint *n) {{\n".format(DECOR)
-    if E: 
-        str+="\tspint q=((spint)1<<{}u);\n".format(base)
+    #if E: 
+    #    str+="\tspint q=((spint)1<<{}u);\n".format(base)
     str+="\tspint carry;\n"
 
     for i in range(0,N) :
@@ -477,8 +477,8 @@ def modsubf(n) :
         str+="void inline modsubf{}(const spint *a,const spint *b,spint *n) {{\n".format(DECOR)
     else :
         str+="void modsubf{}(const spint *a,const spint *b,spint *n) {{\n".format(DECOR)
-    if E: 
-        str+="\tspint q=((spint)1<<{}u);\n".format(base)
+    #if E: 
+    #    str+="\tspint q=((spint)1<<{}u);\n".format(base)
 
     for i in range(0,N) :
         str+="\tn[{}]=a[{}]-b[{}];\n".format(i,i,i)
@@ -502,8 +502,8 @@ def modneg(n) :
     else :
         str+="void modneg{}(const spint *b,spint *n) {{\n".format(DECOR)
 
-    if E: 
-        str+="\tspint q=((spint)1<<{}u);\n".format(base)
+    #if E: 
+    #    str+="\tspint q=((spint)1<<{}u);\n".format(base)
     str+="\tspint carry;\n"
 
     for i in range(0,N) :
@@ -1523,8 +1523,8 @@ def modhaf(n) :
         str+="static "
     str+="void modhaf{}(spint *n) {{\n".format(DECOR)
     str+="\tint lsb;\n"    
-    if E :
-        str+="\tspint q=((spint)1<<{}u);\n".format(base)
+    #if E :
+    #    str+="\tspint q=((spint)1<<{}u);\n".format(base)
     str+="\tspint t[{}];\n".format(N)
     str+="\t(void)prop(n);\n"
     str+="\tmodcpy{}(n,t);\n".format(DECOR)
@@ -2240,10 +2240,15 @@ if minus_ones>1 :
     print("Sorry - too many -1s for this script to handle")
     exit(1)
 
+pas=[]
+for i in range(0,N) :
+    pas.append(ppw[i])
+
 # get Montgomery modulus R
 if E :
     print("Extra virtual limb added")
     R=getR(n+base) # add extra "virtual" limb
+    pas[N-1]+=b
 else :
     R=getR(n)
 

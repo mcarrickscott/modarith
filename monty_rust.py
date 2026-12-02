@@ -296,34 +296,34 @@ def process_prime(p,base,N) :
 def caddp(x) :
     str=""
     for i in range(0,N) :
-        if ppw[i]==0 :
+        if pas[i]==0 :
             continue
-        if ppw[i]==-1:
+        if pas[i]==-1:
             str+="\tn[{}]-={}&(carry as SPINT);\n".format(i,x)
             continue
-        if ppw[i]<0:
-            str+="\tn[{}]-=(0x{:x} as SPINT)&(carry as SPINT);\n".format(i,-ppw[i]*x)
+        if pas[i]<0:
+            str+="\tn[{}]-=(0x{:x} as SPINT)&(carry as SPINT);\n".format(i,-pas[i]*x)
             continue
-        str+="\tn[{}]+=(0x{:x} as SPINT)&(carry as SPINT);\n".format(i,ppw[i]*x)
-    if E:
-        str+="\tn[{}]+=({}*q)&(carry as SPINT);\n".format(N-1,x)
+        str+="\tn[{}]+=(0x{:x} as SPINT)&(carry as SPINT);\n".format(i,pas[i]*x)
+    #if E:
+    #    str+="\tn[{}]+=({}*q)&(carry as SPINT);\n".format(N-1,x)
     return str
 
 #add p
 def addp(x) :
     str=""
     for i in range(0,N) :
-        if ppw[i]==0 :
+        if pas[i]==0 :
             continue
-        if ppw[i]==-1:
+        if pas[i]==-1:
             str+="\tn[{}]-={};\n".format(i,x)
             continue
-        if ppw[i]<0:
-            str+="\tn[{}]-=0x{:x} as SPINT;\n".format(i,-ppw[i]*x)
+        if pas[i]<0:
+            str+="\tn[{}]-=0x{:x} as SPINT;\n".format(i,-pas[i]*x)
             continue
-        str+="\tn[{}]+=0x{:x} as SPINT;\n".format(i,ppw[i]*x)
-    if E:
-        str+="\tn[{}]+={}*q;\n".format(N-1,x)
+        str+="\tn[{}]+=0x{:x} as SPINT;\n".format(i,pas[i]*x)
+    #if E:
+    #    str+="\tn[{}]+={}*q;\n".format(N-1,x)
     return str
 
 
@@ -331,17 +331,17 @@ def addp(x) :
 def subp(x) :
     str=""
     for i in range(0,N) :
-        if ppw[i]==0 :
+        if pas[i]==0 :
             continue
-        if ppw[i]==-1:
+        if pas[i]==-1:
             str+="\tn[{}]+={};\n".format(i,x)
             continue
-        if ppw[i]<0:
-            str+="\tn[{}]+=0x{:x} as SPINT;\n".format(i,-ppw[i]*x)
+        if pas[i]<0:
+            str+="\tn[{}]+=0x{:x} as SPINT;\n".format(i,-pas[i]*x)
             continue
-        str+="\tn[{}]-=0x{:x} as SPINT;\n".format(i,ppw[i]*x)
-    if E:
-        str+="\tn[{}]-={}*q;\n".format(N-1,x)
+        str+="\tn[{}]-=0x{:x} as SPINT;\n".format(i,pas[i]*x)
+    #if E:
+    #    str+="\tn[{}]-={}*q;\n".format(N-1,x)
     return str
 
 #propagate carries
@@ -385,7 +385,7 @@ def modfsb(n,base) :
     if makepublic :
         str+="pub "
     str+="fn modfsb(n: &mut[SPINT;{}]) -> SPINT {{\n".format(N)
-    str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
+    #str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
     str+=subp(1)
     str+="\tlet carry=prop(n);\n"
     str+=caddp(1)
@@ -403,8 +403,8 @@ def modadd(n,base) :
         str+="pub "
     str+="fn modadd(b: &[SPINT;{}],n: &mut [SPINT;{}]) {{\n".format(N,N)
 
-    if E:
-        str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
+    #if E:
+    #    str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
     for i in range(0,N) :
         str+="\tn[{}]=n[{}]+b[{}];\n".format(i,i,i)
     
@@ -425,8 +425,8 @@ def modaddf(n,base) :
         str+="pub "
     str+="fn modaddf(b: &[SPINT;{}],n: &mut [SPINT;{}]) {{\n".format(N,N)
 
-    if E:
-        str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
+    #if E:
+    #    str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
     for i in range(0,N) :
         str+="\tn[{}]=n[{}]+b[{}];\n".format(i,i,i)
     
@@ -445,8 +445,8 @@ def modsub(n,base) :
         str+="pub "
     str+="fn modsub(b: &[SPINT;{}],n: &mut [SPINT;{}]) {{\n".format(N,N)
  
-    if E:
-        str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
+    #if E:
+    #    str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
     
     for i in range(0,N) :
         str+="\tn[{}]=n[{}]-b[{}];\n".format(i,i,i)
@@ -468,8 +468,8 @@ def modsubf(n,base) :
         str+="pub "
     str+="fn modsubf(b: &[SPINT;{}],n: &mut [SPINT;{}]) {{\n".format(N,N)
  
-    if E:
-        str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
+    #if E:
+    #    str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
     
     for i in range(0,N) :
         str+="\tn[{}]=n[{}]-b[{}];\n".format(i,i,i)
@@ -492,8 +492,8 @@ def modneg(n,base) :
         str+="pub "
     str+="fn modneg(n: &mut [SPINT;{}]) {{\n".format(N)
 
-    if E:
-        str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
+    #if E:
+    #    str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
     
     for i in range(0,N) :
         str+="\tn[{}]=(0 as SPINT)-n[{}];\n".format(i,i)
@@ -1511,8 +1511,8 @@ def modhaf(n,base) :
         str+="pub "
     str+="fn modhaf(n: &mut [SPINT;{}]) {{\n".format(N)
     str+="\tlet mut t: [SPINT; {}] = [0; {}];\n".format(N,N)
-    if E:
-        str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
+    #if E:
+    #    str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
     str+="\tprop(n);\n"
     str+="\tmodcpy(n,&mut t);\n"
     str+="\tlet lsb=modshr(1,&mut t) as usize;\n"
@@ -2087,9 +2087,14 @@ if minus_ones>1 :
     print("Sorry - too many -1s for this script to handle")
     exit(1)
 
+pas=[]
+for i in range(0,N) :
+    pas.append(ppw[i])
+
 if E :
     print("Extra virtual limb added")
     R=getR(n+base,base) #add extra digit
+    pas[N-1]+=b
 else :
     R=getR(n,base)
 
