@@ -438,7 +438,7 @@ def modaddf(n) :
         str+="void modaddf{}(const spint *a,const spint *b,spint *n) {{\n".format(DECOR)
     
     for i in range(0,N) :
-        str+="\tn[{}]=a[{}]+b[{}];\n".format(i,i,i)
+        str+="\tn[{}]=a[{}]+b[{}];\n".format(i,i,i)   # each limb <2*b
 
     if not veryfastadd :
         str+="\t(void)prop(n);\n"  
@@ -489,6 +489,7 @@ def modsubf(n) :
     else :
         for i in range(0,N) :
             str+="\tn[{}]+=0x{:x};\n".format(i,pdg[i])   # 2p+a-b without carry propagation, but all individual limbs of result > 0
+                                                         # each limb < 3b
     str+="}\n"
     return str
 
@@ -1980,6 +1981,9 @@ if prime=="GM480" :
     if WL==32 :
         base=29
 
+if prime=="NUMS256W" :
+    p=2**256-189
+
 if prime=="GM378" :
     p=2**378-2**324-1
 
@@ -2194,13 +2198,17 @@ else :
 ppw,E,npp=process_prime(p,base,N)
 
 veryfastadd=False
-npp+=4*N+1  # can we afford some more extreme lazy reduction? 2x2=4, plus one for carry-in
-if npp*(2**base-1)**2 < 2**limit :
+nppp=npp+4*N+1  # can we afford some more extreme lazy reduction? 2x2=4, plus one for carry-in
+if nppp*(2**base-1)**2 < 2**limit :
     veryfastadd=True
     print("Very fast modular addition possible")
 
 veryfastsub=False
-if veryfastadd:
+nppp=npp+9*N+1  # can we afford some more extreme lazy reduction? 3x3=9, plus one for carry-in
+if nppp*(2**base-1)**2 < 2**limit :
+    veryfastsub=True
+
+if veryfastsub:
 # process prime limbs so that 2*limb>radix
     pdg=makebig(p,base,N)
     for i in range(0,N) :
@@ -2218,7 +2226,6 @@ if veryfastadd:
     pdg[N-1]-=dec   
 #    for i in range(0,N) :
 #        print(hex(pdg[i]))
-    veryfastsub=True
     if not twiddle :
     	print("Very fast modular subtraction possible")
     else :
