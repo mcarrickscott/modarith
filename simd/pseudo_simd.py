@@ -325,8 +325,8 @@ def modaddf(n,m) :
 
     for i in range(0,N) :
         str+="\tn[{}]=MR_ADD32U(a[{}],b[{}]);\n".format(i,i,i)
-
-    str+="\t(void)prop(n);\n"    
+    if not veryfastadd :
+        str+="\t(void)prop(n);\n"    
     str+="}\n"
     return str
 
@@ -366,13 +366,16 @@ def modsubf(n,m) :
 
     str+="\tspint bot=MR_SET_ALL_LANES_TO_CONSTANT({}u);\n".format(m*2)
     str+="\tspint top=MR_SET_ALL_LANES_TO_CONSTANT(0x{:x}u);\n".format(2*TW)       
-
+    str+="\tspint mpy;\n"
     for i in range(0,N) :
         str+="\tn[{}]=MR_SUB32U(a[{}],b[{}]);\n".format(i,i,i)
-
-    str+=addp()
-
-    str+="\t(void)prop(n);\n" 
+    if not veryfastsub :
+        str+=addp()
+        str+="\t(void)prop(n);\n" 
+    else :
+        for i in range(0,N) :
+            str+="\tnmpy=MR_SET_ALL_LANES_TO_CONSTANT(0x{:x}u);\n".format(pdg[i])
+            str+="\tn[{}]=MR_ADD32U(n[{}],mpy);\n".format(i,i)
     str+="}\n"
     return str
 
@@ -427,13 +430,13 @@ def getZM(str,row,n,m) :
                     str+=" t=MR_ADD64U(t,MR_ADD64U(d{},MR_MUL32_W_CONSTANT(lo,0x{:x})));".format(row,mm)
                     #str+=" t+=d{}+(dpint)lo*(dpint)0x{:x};".format(row,mm)
                 else :
-                    if bad_overflow_mul :
+                    if bad_overflow :
                         str+=" t=MR_ADD64U(t,MR_ADD64U(d{},MR_MUL64_CONSTANT(MR_ADD6432U(hi,lo),0x{:x})));".format(row,mm)
                         #str+=" t+=d{}+(dpint)((hi+(dpint)lo)*0x{:x});".format(row,mm)
                     else :
                         str+=" t=MR_ADD64U(t,MR_ADD64U(d{}, MR_MUL32_W_CONSTANT(MR_ADD32U(lo,hi),0x{:x}) ));".format(row,mm)
                         #str+=" t+=d{}+(dpint)(lo+hi)*0x{:x};".format(row,mm)
-                if bad_overflow_mul :
+                if bad_overflow :
                     str+=" hi=MR_SHR64U(tt,{}u);".format(base)
                     #str+=" hi=((dpint)tt>>{}u);".format(base)
                 else :
@@ -453,7 +456,7 @@ def getZM(str,row,n,m) :
             str+=" t=MR_CAST64_SU(MR_MULADDS(MR_CAST64_US(t),MR_SUB32S(MR_CAST32_US(a[{}]),MR_CAST32_US(a[{}])),MR_SUB32S(MR_CAST32_US(b[{}]),MR_CAST32_US(b[{}]))  )  );".format(m,i - m, i - m, m)
             #str+=" t+=(dpint)(sspint)((sspint)a[{}]-(sspint)a[{}])*(dpint)(sspint)((sspint)b[{}]-(sspint)b[{}]); ".format(m,i - m, i - m, m) 
         if row==N-1 and overflow :
-            if bad_overflow_mul :
+            if bad_overflow :
                 str+=" t=MR_ADD64U(t,MR_MUL64_CONSTANT(hi,0x{:x}));".format(mm)
             else :
                 str+=" t=MR_ADD64U(t,MR_MUL32_W_CONSTANT(hi,0x{:x}));".format(mm)
@@ -487,13 +490,13 @@ def getZM(str,row,n,m) :
                 str+=" t=MR_MULADD32_CONSTANT(t,lo,0x{:x});".format(mm)
                 #str+=" t+=(dpint)lo*(dpint)0x{:x};".format(mm)
             else :
-                if bad_overflow_mul :
+                if bad_overflow :
                     str+=" t=MR_ADD64U(t,MR_MUL64_CONSTANT(MR_ADD6432U(hi,lo),0x{:x}));".format(mm)   
                     #str+=" t+=(hi+(dpint)lo)*(dpint)0x{:x};".format(mm)
                 else :
                     str+=" t=MR_MULADD32_CONSTANT(t,MR_ADD32U(lo,hi),0x{:x});".format(mm)
                     #str+=" t+=(dpint)(spint)(lo+hi)*(dpint)0x{:x};".format(mm)
-            if bad_overflow_mul :
+            if bad_overflow :
                 str+=" hi=MR_SHR64U(tt,{}u);".format(base)
                 #str+=" hi=tt>>{}u;".format(base)
             else :
@@ -519,7 +522,7 @@ def getZM(str,row,n,m) :
             #str+=" t+=(dpint)a[{}]*(dpint)b[{}];".format(k,row-k)
         k+=1
     if row==N-1 and overflow :
-        if bad_overflow_mul :
+        if bad_overflow :
             str+=" t=MR_ADD64U(t,MR_MUL64_CONSTANT(hi,0x{:x}));".format(mm)
         else :
             str+=" t=MR_MULADD32_CONSTANT(t,hi,0x{:x});".format(mm)
@@ -658,7 +661,7 @@ def getZS(str,row,n,m) :
 
     if overflow :
         if row==N-1 : 
-            if bad_overflow_sqr :
+            if bad_overflow :
                 str+=" t=MR_ADD64U(t,MR_MUL64_CONSTANT(hi,0x{:x}));".format(mm)
             else :
                 str+=" t=MR_MULADD32_CONSTANT(t,hi,0x{:x});".format(mm)
@@ -668,13 +671,13 @@ def getZS(str,row,n,m) :
                 str+=" t2=MR_MULADD32_CONSTANT(t2,lo,0x{:x});".format(mm)
                 #str+=" t2+=(dpint)lo*(dpint)0x{:x};".format(mm)
             else :
-                if bad_overflow_sqr :
+                if bad_overflow :
                     str+=" t2=MR_ADD64U(t2,MR_MUL64_CONSTANT(MR_ADD6432U(hi,lo),0x{:x}));".format(mm)
                     #str+=" t2+=(hi+(dpint)lo)*(dpint)0x{:x};".format(mm)
                 else :
                     str+=" t2=MR_MULADD32_CONSTANT(t2,MR_ADD32U(lo,hi),0x{:x});".format(mm)
                     #str+=" t2+=(dpint)(spint)(lo+hi)*(dpint)0x{:x};".format(mm)
-            if bad_overflow_sqr :
+            if bad_overflow :
                 str+=" hi=MR_SHR64U(tt,{}u);".format(base)
                 #str+=" hi=tt>>{}u;".format(base)
             else :
@@ -781,7 +784,7 @@ def modmul(n,m) :
 
     if overflow :
         str+="\tspint lo;\n"
-        if bad_overflow_mul :
+        if bad_overflow :
             str+="\tdpint hi;\n"   # could overflow single type
         else :
             str+="\tspint hi;\n"
@@ -833,7 +836,7 @@ def modsqr(n,m) :
 
     if overflow :
         str+="\tspint lo;\n"
-        if bad_overflow_sqr :
+        if bad_overflow :
             str+="\tdpint hi;\n"
         else :
             str+="\tspint hi;\n"
@@ -1812,35 +1815,65 @@ if karatsuba :
 else : 
     print("Using standard Comba for modmul")
 
-overflow=False
-bad_overflow_mul=False
-bad_overflow_sqr=False
-if (b-1)*(b-1)*mm*N >= 2**(2*WL) :
-    overflow=True
-    print("Possibility of overflow... using alternate method")
-    if (N-1)*(b-1)**2 >= 2**(2*WL-3) :
-        bad_overflow_mul=True
-        bad_overflow_sqr=True
-    if karatsuba :
-        if (N-1)*(b-1)**2 >= 2**(2*WL-4) :
-            bad_overflow_mul=True
-if bad_overflow_mul :
-    print("Overflow requires extra resource")
-
 # faster reduction
 fred=False
 if (N+1)*(b-1)*mm < 2**WL :
-#if bits(N+1)+base+bits(mm)<WL :
     fred=True
     print("Tighter reduction")
 
+overflow=False
+bad_overflow=False
+if b*b*mm*N >= 2**(limit) :
+    overflow=True
+    print("Possibility of overflow... using alternate method")
+    if b*b*(N-1) >= 2**(limit-3) :
+        bad_overflow=True
+        print("Overflow requires extra resource")
 
 # check if multiplication can be done single precision
 EPM=False
 if not overflow :
-    if mm*(b-1)<2**WL : 
+    if b*mm<2**WL : 
         EPM=True
         print("Fully Exploitable Pseudo-Mersenne detected")
+
+veryfastadd=False
+veryfastsub=False
+
+if overflow :
+    if 4*b*b*(N+1) < 2**limit :
+        veryfastadd=True
+    if 9*b*b*(N+1) < 2**limit :
+        veryfastsub=True
+else:
+    if 4*b*b*mm*N < 2**limit :
+        veryfastadd=True
+    if 9*b*b*mm*N < 2**limit :
+        veryfastsub=True    
+
+# dont sacrifice these feature for fast add/subs
+if EPM:
+    if 2*b*mm >= 2**WL :
+        veryfastadd=False
+    if 3*b*mm >= 2**WL :
+        veryfastsub=False
+
+if overflow and not bad_overflow :
+    if 4*b*b*(N-1) >= 2**(limit-3) :
+        veryfastadd=False
+    if 9*b*b*(N-1) >= 2**(limit-3) :
+        veryfastsub=False
+
+if veryfastadd :
+    print("Very fast modular addition possible")
+if veryfastsub :
+    print("Very fast modular subtraction possible")
+
+if veryfastsub:
+# process prime limbs so that 2*limb>radix
+    pdg=makebig(p,base,N)
+    for i in range(0,N) :
+        pdg[i]*=2       # limbs of 2p      
 
 # Do we need to propagate carries a bit further?
 carry_on=False

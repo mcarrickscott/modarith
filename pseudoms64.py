@@ -449,7 +449,8 @@ def modaddf(n,m) :
     for i in range(0,N) :
         str+="\tn[{}]=a[{}]+b[{}];\n".format(i,i,i)
     
-    str+="\t(void)prop(n);\n"    # maybe..
+    if not veryfastadd :
+        str+="\t(void)prop(n);\n"  
     str+="}\n"
     return str
 
@@ -485,9 +486,13 @@ def modsubf(n,m) :
     
     for i in range(0,N) :
         str+="\tn[{}]=a[{}]-b[{}];\n".format(i,i,i)
-    
-    str+=addp(2)
-    str+="\t(void)prop(n);\n" 
+
+    if not veryfastsub :
+        str+=addp(2)
+        str+="\t(void)prop(n);\n" 
+    else :
+        for i in range(0,N) :
+            str+="\tn[{}]+=0x{:x};\n".format(i,pdg[i])   # 2p+a-b without carry propagation, but all individual limbs of result > 0 
     str+="}\n"
     return str
 
@@ -1684,17 +1689,63 @@ if bad_overflow :
 # faster reduction
 fred=False
 if (N+1)*(b-1)*mm < 2**WL :
-#if bits(N+1)+base+bits(mm)<WL :
     fred=True
     print("Tighter reduction")
 
+overflow=False
+bad_overflow=False
+if b*b*mm*N >= 2**(limit) :
+    overflow=True
+    print("Possibility of overflow... using alternate method")
+    if b*b*(N-1) >= 2**(limit-3) :
+        bad_overflow=True
+        print("Overflow requires extra resource")
 
 # check if multiplication can be done single precision
 EPM=False
 if not overflow :
-    if mm*(b-1)<2**WL : 
+    if b*mm<2**WL : 
         EPM=True
         print("Fully Exploitable Pseudo-Mersenne detected")
+
+veryfastadd=False
+veryfastsub=False
+
+if overflow :
+    if 4*b*b*(N+1) < 2**limit :
+        veryfastadd=True
+    if 9*b*b*(N+1) < 2**limit :
+        veryfastsub=True
+else:
+    if 4*b*b*mm*N < 2**limit :
+        veryfastadd=True
+    if 9*b*b*mm*N < 2**limit :
+        veryfastsub=True    
+
+# dont sacrifice these feature for fast add/subs
+if EPM:
+    if 2*b*mm >= 2**WL :
+        veryfastadd=False
+    if 3*b*mm >= 2**WL :
+        veryfastsub=False
+
+if overflow and not bad_overflow :
+    if 4*b*b*(N-1) >= 2**(limit-3) :
+        veryfastadd=False
+    if 9*b*b*(N-1) >= 2**(limit-3) :
+        veryfastsub=False
+
+if veryfastadd :
+    print("Very fast modular addition possible")
+if veryfastsub :
+    print("Very fast modular subtraction possible")
+
+if veryfastsub:
+# process prime limbs so that 2*limb>radix
+    pdg=makebig(p,base,N)
+    for i in range(0,N) :
+        pdg[i]*=2       # limbs of 2p      
+
 
 # Do we need to propagate carries a bit further?
 carry_on=False
