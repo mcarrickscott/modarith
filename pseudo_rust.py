@@ -1,4 +1,4 @@
-# Python program to generate reasonably efficient C/C++ modular arithmetic code for pseudo-mersenne primes on a 16, 32 or 64-bit processor
+# Python program to generate reasonably efficient Rust modular arithmetic code for pseudo-mersenne primes on a 16, 32 or 64-bit processor
 # Modulus should be a pseudo-mersenne of the form 2^n-m
 # uses unsaturated radix
 #
