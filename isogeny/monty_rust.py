@@ -1,4 +1,4 @@
-# Python program to generate efficient C/C++ finite field code for Montgomery-friendly prime modulus, on a 64-bit processor
+# Python program to generate efficient C/C++ finite field code for Montgomery-friendly prime modulus, on a 32 or 64-bit processor
 # Uses Montgomery representation. Uses unsaturated radix
 # 
 # This script generates code for Montgomery-friendly primes of the form c.2^f-1 (of particular interest to isogeny-based crypto)
@@ -839,7 +839,10 @@ def modcsw() :
         str+="\tstatic mut R:SPINT=0;\n"
         str+="\tlet w:SPINT;\n"
         str+="\tunsafe {\n"
-        str+="\t\tR+=0x3cc3c33c5aa5a55a;\n"
+        if WL==32 :
+            str+="\t\tR+=0x5aa5a55a;\n"
+        if WL==64 :
+            str+="\t\tR+=0x3cc3c33c5aa5a55a;\n"
         str+="\t\tw=R;\n"
         str+="}\n"
         str+="\t\tlet c0=(!bb)&(w+1);\n"
@@ -877,7 +880,10 @@ def modcmv() :
         str+="\tstatic mut R:SPINT=0;\n"
         str+="\tlet w:SPINT;\n"
         str+="\tunsafe {\n"
-        str+="\t\tR+=0x3cc3c33c5aa5a55a;\n"
+        if WL==32 :
+            str+="\t\tR+=0x5aa5a55a;\n"
+        if WL==64 :
+            str+="\t\tR+=0x3cc3c33c5aa5a55a;\n"
         str+="\t\tw=R;\n"
         str+="}\n"
         str+="\tlet bb = b as SPINT;\n"
@@ -1163,7 +1169,7 @@ def time_modinv(n,base,r) :
 
 def main() :
     str="fn main() {\n"
-    str+='\tprintln!("Rust Code generated from command line : python {} {}");\n'.format(sys.argv[0], sys.argv[1])
+    str+='\tprintln!("Rust Code generated from command line : python {} {} {}");\n'.format(sys.argv[0], sys.argv[1], sys.argv[2])
     str+='\tprintln!("Timing some functions - please wait");\n'
 
     str+="\ttime_modmul();\n"
@@ -1172,16 +1178,19 @@ def main() :
     str+="}\n"
     return str
 
-if len(sys.argv)!=2 :
+if len(sys.argv)!=3 :
     print("Syntax error")
-    print("Valid syntax - python monty_rust.py <prime> OR <prime> OR <prime expression>")
-    print("For example - python monty_rust.py ED500")
-    print("For example - python monty_rust.py 27*2**500-1")
+    print("Valid syntax - python monty_rust.py <word length> <prime> OR <prime> OR <prime expression>")
+    print("For example - python monty_rust.py 64 ED500")
+    print("For example - python monty_rust.py 64 27*2**500-1")
     exit(2)
 
-WL=64
+WL=int(sys.argv[1])
+if WL != 32 and WL !=64 :
+    print("Only 32 and 64-bit word lengths supported")
+    exit(2)
 
-prime=sys.argv[1]
+prime=sys.argv[2]
 p=0
 base=0
 
@@ -1189,12 +1198,15 @@ base=0
 # Note that number base MUST be less than wordlength WL (unsaturated).
 # The radix for an n-bit prime is 2^base where base is usually 62 or 61.
 # The radix must be low enough so that the sum of L 2^(2*base) double length integers does not encroach on the sign bit, 
-# that is bits(L)+2*base<2*128, where L=n/base (rounded up) is the number of limbs in the number representation. But 
+# that is bits(L)+2*base<2*WL, where L=n/base (rounded up) is the number of limbs in the number representation. But 
 # at the same time radix should be high enough to minimize L. An underused top digit allows for lazy reduction.
 
 limit=2*WL
 if karatsuba :
     limit=2*WL-1
+
+if WL!=64 :
+    inline=False
 
 # More named primes can be added here
 MAXRADIX=0
@@ -1204,11 +1216,13 @@ MAXRADIX=0
 
 if prime=="ED324" :
     p=3*2**324-1
-    MAXRADIX=59
+    if WL==64 :
+        MAXRADIX=59
 
 if prime=="ED500" :
     p=27*2**500-1
-    MAXRADIX=59
+    if WL==64 :
+        MAXRADIX=59
 
 if prime=="ED664" :
     p=17*2**664-1
@@ -1217,33 +1231,45 @@ if prime=="ED664" :
 
 if prime=="MIKE_FAST_1" :
     p=633*2**308-1
-    MAXRADIX=59 # might be worth reducing this to allow faster modadds while still satisfying minimum depth requirement of implementation
+    if WL==64 :
+        MAXRADIX=59 # might be worth reducing this to allow faster modadds while still satisfying minimum depth requirement of implementation
 
 if prime=="MIKE_FAST_3" :
     p=593*2**474-1
+    if WL==64 :
+        MAXRADIX=60
 
 if prime=="MIKE_FAST_5" :
     p=317*2**628-1
-    MAXRADIX=60
+    if WL==64 :
+        MAXRADIX=60
 
 if prime=="MIKE_CONSERVATIVE_1" :
     p=117*2**374-1
-    MAXRADIX=59
+    if WL==64 :
+        MAXRADIX=59
 
 if prime=="MIKE_CONSERVATIVE_3" :
     p=77*2**566-1
-    MAXRADIX=60
+    if WL==64 :
+        MAXRADIX=60
 
 if prime=="MIKE_CONSERVATIVE_5" :
     p=41*2**758-1
-    MAXRADIX=60
+    if WL==64 :
+        MAXRADIX=60
 
 MINDEPTH=6   # minimum number of consecutive modadd/subs that can impact a field element before program termination or absorption by modmul/sqr, or forced reset
+if WL==32 :
+    MINDEPTH=3
 
 ### End of user editable area
 
 if MAXRADIX==0 :
-    MAXRADIX=62
+    if WL==64 :
+        MAXRADIX=62
+    if WL==32 :
+        MAXRADIX=30
 
 if p==0 :
     if not prime[0].isdigit() :
@@ -1282,7 +1308,7 @@ while True :
         continue
     topword=c*2**(f%base)  # must not be split across limbs
     if n%base < c.bit_length() :
-        print("N= ",N," radix= ",base, "n%base= ",n%base, " bits(c)= ",c.bit_length())
+        print("N= ",N," radix= ",base, "n%base= ",n%base, " bits(c)= ",c.bit_length(), " decreasing radix")
         base-=1
         continue
     if topword.bit_length()+emax>base :  # must not overflow when shifted left
