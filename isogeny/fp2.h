@@ -1,5 +1,5 @@
 //
-// C FP2 functions
+// C Fp2 functions
 // M.Scott 2026
 //
 
@@ -7,8 +7,8 @@
 #define FP2_H
 
 typedef struct {
-	fp a;
-	fp b;
+    fp a;
+    fp b;
 } fp2;
 
 // hopefully most of the fp2 operations that will be required
@@ -29,8 +29,8 @@ extern void fp2_times_i(fp2 *x,fp2 *z);     // x = z times i
 extern int fp2_is0(fp2 *x);                 // test x=0? 
 extern int fp2_is1(fp2 *x);                 // test x=1? 
 extern int fp2_ltn(fp2 *x,fp2 *y);          // test x<y (lexically)
-extern int fp2_real(fp2 *x,fp *r);		// extract "real" part
-extern int fp2_imag(fp2 *x,fp *i);		// extract "imaginary" part
+extern int fp2_real(fp2 *x,fp *r);        // extract "real" part
+extern int fp2_imag(fp2 *x,fp *i);        // extract "imaginary" part
 extern int fp2_cmp(fp2 *x,fp2 *y);          // compare for equality
 extern void fp2_inv(fp2 *x,const fp *h,fp2 *z) ; // z=1/x (with possible hint, or NULL)
 extern int fp2_qr(const fp *h,fp2 *x);          // test if x is quadratic residue (with possible hint, or NULL)
