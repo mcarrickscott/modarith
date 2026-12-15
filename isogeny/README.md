@@ -51,6 +51,6 @@ This idea really only pays off if there is a decent *excess* (the *gap* is less 
 limb is required for the representation, which benefits modular multiplications and squarings.
 
 Maybe the best advice is to choose the prime based only on the security level required. What may be lost by modular multiplications and squarings might be won back by
-faster modular aditions and subtractions.
+faster modular additions and subtractions.
 
 
