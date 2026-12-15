@@ -45,4 +45,12 @@ of the data being processed. As a bonus any code banches taken will be very pred
 This is a very simplified description of the approach taken here, but hopefully the reader gets the basic idea. In practice its a little different as multiple constraints
 must be applied to prevent possible overflows.
 
+# Caveat
+
+This idea really only pays off if there is a decent *excess* (the *gap* is less important). However, depending on the prime, keeping the *excess* small may mean one less 
+limb is required for the representation, which benefits modular multiplications and squarings.
+
+Maybe the best advice is to choose the prime based only on the security level required. What may be lost by modular multiplications and squarings might be won back by
+faster modular aditions and subtractions.
+
 
