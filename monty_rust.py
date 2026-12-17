@@ -2100,7 +2100,7 @@ else :
 
 # should only be an issue for bad user choice of radix
 if xcess<2 and (not E) :
-    print("Error - Excess is only one bit, consider change of radix")
+    print("Error - Excess is insufficient, consider change of radix")
     exit(1)
 
 

@@ -2136,7 +2136,7 @@ twopn=makebig(((1<<n)*R)%p,base,N)  # nres(2^n)
 
 # should only be an issue for bad user choice of radix
 if xcess<2 and (not E) :
-    print("Error - Excess is only one bit, consider change of radix")
+    print("Error - Excess is insufficient, consider change of radix")
     exit(1)
 
 # calculate ndash constant

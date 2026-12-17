@@ -394,8 +394,8 @@ def modfsb(n) :
         str+="spint inline modfsb{}(spint *n) {{\n".format(DECOR)
     else :
         str+="spint modfsb{}(spint *n) {{\n".format(DECOR)
-    if E: 
-        str+="\tspint q=((spint)1<<{}u);\n".format(base)
+    #if E: 
+    #    str+="\tspint q=((spint)1<<{}u);\n".format(base)
     str+=subp(1)
     str+="\tspint carry=prop(n);\n"
     str+=caddp(1)
@@ -2265,7 +2265,7 @@ twopn=makebig(((1<<n)*R)%p,base,N)  # nres(2^n)
 
 # should only be an issue for bad user choice of radix
 if xcess<2 and (not E) :
-    print("Error - Excess is only one bit, consider change of radix")
+    print("Error - Excess is insufficient, consider change of radix")
     exit(1)
 
 # calculate ndash constant

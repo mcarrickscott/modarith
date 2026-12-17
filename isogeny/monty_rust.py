@@ -1,4 +1,4 @@
-# Python program to generate efficient C/C++ finite field code for Montgomery-friendly prime modulus, on a 32 or 64-bit processor
+# Python program to generate efficient Rust finite field code for Montgomery-friendly prime modulus, on a 32 or 64-bit processor
 # Uses Montgomery representation. Uses unsaturated radix
 # 
 # This script generates code for Montgomery-friendly primes of the form c.2^f-1 (of particular interest to isogeny-based crypto)
@@ -6,7 +6,7 @@
 # The script requires the addchain utility in the path - see https://github.com/mmcloughlin/addchain 
 #
 # How to use. 
-# Simply execute this program: python3 monty.py ED500. Output code is written to file field.c
+# Simply execute this program: python3 monty.py 64 ED500. Output code is written to file field.c
 #
 # The modulus can either be entered directly, or derived from the hard-wired name of an elliptic curve - see below
 # Mike Scott 22nd November 2026
@@ -1259,7 +1259,7 @@ if prime=="MIKE_CONSERVATIVE_5" :
     if WL==64 :
         MAXRADIX=60
 
-MINDEPTH=6   # minimum number of consecutive modadd/subs that can impact a field element before program termination or absorption by modmul/sqr, or forced reset
+MINDEPTH=6   #recommended minimum number of consecutive modadd/subs that can impact a field element before program termination or absorption by modmul/sqr, or internally forced reset
 if WL==32 :
     MINDEPTH=3
 
@@ -1288,7 +1288,7 @@ c=p+1
 while c%2 == 0:
     f+=1
     c//=2
-if c>=1024 :
+if c>=2048 :
     print("Not a suitable Montgomery-friendly prime")
     exit(2)
 
