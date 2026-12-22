@@ -44,6 +44,7 @@ inline=True # consider encouraging inlining
 scale=1 # set to 10 or 100 for faster timing loops. Default to 1
 makepublic=False # Make functions public
 PSCR=True # Power Side Channel Resistant conditional moves and swaps
+little_endian=False # For use by modimp and modexp input/output from byte array
 
 import sys
 import subprocess
@@ -1556,7 +1557,10 @@ def modexp() :
     str+="\tlet mut c: [SPINT; {}] = [0; {}];\n".format(N,N)
     str+="\tmodcpy(a,&mut c);\n"
     str+="\tredc(&mut c);\n"
-    str+="\tfor i in (0..{}).rev() {{\n".format(Nbytes)
+    if little_endian :
+        str+="\tfor i in 0..{} {{\n".format(Nbytes)
+    else :
+        str+="\tfor i in (0..{}).rev() {{\n".format(Nbytes)
     str+="\t\tb[i]=(c[0]&0xff) as u8;\n"
     str+="\t\tmodshr(8,&mut c);\n\t}\n"
     str+="\treturn;\n}\n"
@@ -1570,7 +1574,10 @@ def modimp() :
     str+="fn modimp(b: &[u8], a: &mut [SPINT;{}]) -> usize {{\n".format(N)
     str+="\tfor i in 0..{} {{\n".format(N)
     str+="\t\ta[i]=0;\n\t}\n"
-    str+="\tfor i in 0..{} {{\n".format(Nbytes)
+    if little_endian :
+        str+="\tfor i in (0..{}).rev() {{\n".format(Nbytes)
+    else :
+        str+="\tfor i in 0..{} {{\n".format(Nbytes)
     str+="\t\tmodshl(8,a);\n"
     str+="\t\ta[0]+=b[i] as SPINT;\n\t}\n"
     str+="\tlet res=modfsb(a);\n"

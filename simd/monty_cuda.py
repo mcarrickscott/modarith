@@ -46,6 +46,7 @@ karatsuba=False # default setting
 decoration=False # decorate function names to avoid name clashes
 formatted=True # pretty up the final output
 PSCR=True # Power Side Channel Resistant conditional moves and swaps
+little_endian=False # For use by modimp and modexp input/output from byte array
 
 import sys
 import subprocess
@@ -1588,7 +1589,10 @@ def modexp() :
     str+="\tint i;\n"
     str+="\tspint c[{}];\n".format(N)
     str+="\tredc{}(a,c);\n".format(DECOR)
-    str+="\tfor (i={};i>=0;i--) {{\n".format(Nbytes-1)
+    if little_endian :
+        str+="\tfor (i=0;i<{};i++) {{\n".format(Nbytes)
+    else :
+        str+="\tfor (i={};i>=0;i--) {{\n".format(Nbytes-1)
     str+="\t\tb[i]=c[0]&(spint)0xff;\n"
     str+="\t\t(void)modshr{}(8,c);\n\t}}\n".format(DECOR)
     str+="}\n"
@@ -1605,7 +1609,10 @@ def modimp() :
     str+="\tint i,res;\n"
     str+="\tfor (i=0;i<{};i++) {{\n".format(N)
     str+="\t\ta[i]=0;\n\t}\n"
-    str+="\tfor (i=0;i<{};i++) {{\n".format(Nbytes)
+    if little_endian :
+        str+="\tfor (i={};i>=0;i--) {{\n".format(Nbytes-1)
+    else :
+        str+="\tfor (i=0;i<{};i++) {{\n".format(Nbytes)
     str+="\t\tmodshl{}(8,a);\n".format(DECOR)
     str+="\t\ta[0]+=(spint)(unsigned char)b[i];\n\t}\n"
     str+="\tres=(int)modfsb(a);\n"

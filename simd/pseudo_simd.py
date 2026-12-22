@@ -50,6 +50,7 @@ inline=True # consider encouraging inlining
 scale=1 # set to 10 or 100 for faster timing loops. Default to 1
 fully_propagate=False # recommended set to True for Production code
 PSCR=False # Power Side Channel Resistant conditional moves and swaps
+little_endian=False # For use by modimp and modexp input/output from byte array
 
 import sys
 import subprocess
@@ -1334,7 +1335,10 @@ def modexp() :
     str+="\tchar *ptr;\n"
     str+="\tspint c[{}];\n".format(N)
     str+="\tredc{}(a,c);\n".format(DECOR)
-    str+="\tfor (i={};i>=0;i--) {{\n".format(Nbytes-1)
+    if little_endian :
+        str+="\tfor (i=0;i<{};i++) {{\n".format(Nbytes)
+    else :
+        str+="\tfor (i={};i>=0;i--) {{\n".format(Nbytes-1)
 
     for j in range(0,NLANES) :
         str+="\t\tptr=b[{}];\n".format(j)
@@ -1355,7 +1359,10 @@ def modimp() :
     str+="\tfor (i=0;i<{};i++) {{\n".format(N)
     str+="\t\ta[i]=MR_ZERO();\n\t}\n"
     #str+="\t\ta[i]=0;\n\t}\n"
-    str+="\tfor (i=0;i<{};i++) {{\n".format(Nbytes)
+    if little_endian :
+        str+="\tfor (i={};i>=0;i--) {{\n".format(Nbytes-1)
+    else :
+        str+="\tfor (i=0;i<{};i++) {{\n".format(Nbytes)
     str+="\t\tmodshl{}(8,a);\n".format(DECOR)
     str+="\t\tuint32_t bc[8];\n"
     str+="\t\tfor (j=0;j<{};j++) {{\n".format(NLANES)
