@@ -188,14 +188,14 @@ pub fn VERIFY(public: &[u8],thm:&[u8],sig:&[u8]) -> bool {
         sb[i]=sig[BYTES+i];
     }    
 
-    if !modimp(&rb,&mut r) {
+    if modimp(&rb,&mut r) == 0 {
         return false; // if not in range
     }
-    if !modimp(&sb,&mut s) {
+    if modimp(&sb,&mut s) == 0 {
         return false;
     }
 
-    if modis0(&r) || modis0(&s) {
+    if (modis0(&r) | modis0(&s))==1 {
         return false;
     }
     modinv(None,&mut s); modcpy(&r,&mut rds);
@@ -214,13 +214,13 @@ pub fn VERIFY(public: &[u8],thm:&[u8],sig:&[u8]) -> bool {
     }
 
     let mut R=ecnmul2(&u,&G,&v,&Q);
-    if ecnisinf(&R) {
+    if ecnisinf(&R) == 1 {
         return false;
     }
     ecnget(&mut R,&mut rb,None);
 
     modimp(&rb,&mut e);
-    if modcmp(&r,&e) {
+    if modcmp(&r,&e) == 1 {
         return true;
     }
     return false;

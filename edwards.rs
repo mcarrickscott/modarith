@@ -152,14 +152,14 @@ pub fn ecninf(P: &mut ECP) {
 }
 
 // test for infinity
-pub fn ecnisinf(P: &ECP) -> bool {
-    return modis0(&P.x) && modcmp(&P.y,&P.z);
+pub fn ecnisinf(P: &ECP) -> usize {
+    return modis0(&P.x) & modcmp(&P.y,&P.z);
 }
 
 // set to affine
 pub fn ecnaffine(P: &mut ECP) {
     let mut i:[SPINT;NLIMBS]=[0;NLIMBS]; 
-    if modis0(&P.z) {
+    if modis0(&P.z) == 1 {
         ecninf(P);
         return;
     }
@@ -177,20 +177,20 @@ fn ecncmv(d: usize,Q: &ECP,P: &mut ECP) {
 }
 
 // return 1 if equal, else 0
-pub fn ecncmp(Q: &ECP,P: &ECP) -> bool {
+pub fn ecncmp(Q: &ECP,P: &ECP) -> usize {
     let mut a:[SPINT;NLIMBS]=[0;NLIMBS];   
     let mut b:[SPINT;NLIMBS]=[0;NLIMBS];  
     modcpy(&P.x,&mut a); modmul(&Q.z,&mut a);
     modcpy(&Q.x,&mut b); modmul(&P.z,&mut b);
-    if !modcmp(&a,&b) {
-        return false;
+    if modcmp(&a,&b) == 0 {
+        return 0;
     }
     modcpy(&P.y,&mut a); modmul(&Q.z,&mut a);
     modcpy(&Q.y,&mut b); modmul(&P.z,&mut b);
-    if !modcmp(&a,&b) {
-        return false;
+    if modcmp(&a,&b) == 0 {
+        return 0;
     }
-    return true;
+    return 1;
 }
 
 // extract (x,y) from point, if y is NULL compress and just return x and sign of y, if x is NULL compress and just return y and sign of x
@@ -258,7 +258,7 @@ fn setxy(s: usize,x: Option<&[SPINT;NLIMBS]>,y: Option<&[SPINT;NLIMBS]>,P: &mut 
                 modadd(&o,&mut v);
             }
             modmul(&o,&mut u); modmul(&o,&mut v); 
-            if modcmp(&u,&v) {
+            if modcmp(&u,&v) == 1 {
                 modcpy(&rx,&mut P.x);
                 modcpy(&ry,&mut P.y);
                 modone(&mut P.z);
@@ -302,7 +302,7 @@ fn setxy(s: usize,x: Option<&[SPINT;NLIMBS]>,y: Option<&[SPINT;NLIMBS]>,P: &mut 
     modmul(&o,&mut u);
     modmul(&v,&mut u);
     modpro(&u,&mut h);
-    if !modqr(Some(&h),&u) {
+    if modqr(Some(&h),&u) == 0 {
         ecninf(P);
         return;
     }

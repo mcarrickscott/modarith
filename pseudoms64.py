@@ -404,14 +404,14 @@ def modfsb(n) :
     if makestatic :
         str+="static "
     if inline and makestatic:
-        str+="spint inline modfsb{}(spint *n) {{\n".format(DECOR)
+        str+="int inline modfsb{}(spint *n) {{\n".format(DECOR)
     else :
-        str+="spint modfsb{}(spint *n) {{\n".format(DECOR)
+        str+="int modfsb{}(spint *n) {{\n".format(DECOR)
     str+=subp(1)
     str+="\tspint carry=prop(n);\n"
     str+=caddp(1)
     str+="\t(void)prop(n);\n"
-    str+="\treturn (carry&1);\n"
+    str+="\treturn (int)(carry&1);\n"
     str+="}\n"
     return str
 
@@ -1021,13 +1021,12 @@ def modsqrt() :
     str+="}\n"
     return str
 
-# test for unity
 def modis1(n) :
     str="//is unity?\n"
     if makestatic :
         str+="static "
     str+="int modis1{}(const spint *a) {{\n".format(DECOR)
-    str+="\tint i;\n"
+    str+="\tint i,w;\n"
     str+="\tspint c[{}];\n".format(N)
     str+="\tspint c0;\n"
     str+="\tspint d=0;\n"
@@ -1035,7 +1034,11 @@ def modis1(n) :
     str+="\tfor (i=1;i<{};i++) {{\n".format(N)
     str+="\t\td|=c[i];\n\t}\n"
     str+="\tc0=(spint)c[0];\n"
-    str+="\treturn ((spint)1 & ((d-(spint)1)>>{}u) & (((c0^(spint)1)-(spint)1)>>{}u));\n}}\n".format(base,base)
+    str+="\tw=((d - (spint)1) & ((c0 ^ (spint)1) - (spint)1)) >>{}u\n;".format(base)
+    str+="\tw=w^(w-1);\n"
+    str+="\tw=(w+1)>>1;\n"
+    str+="\treturn w;\n"
+    str+="}\n"
     return str
 
 #test for zero
@@ -1044,13 +1047,17 @@ def modis0(n) :
     if makestatic :
         str+="static "
     str+="int modis0{}(const spint *a) {{\n".format(DECOR)
-    str+="\tint i;\n"
+    str+="\tint i,w;\n"
     str+="\tspint c[{}];\n".format(N)
     str+="\tspint d=0;\n"
     str+="\tredc{}(a,c);\n".format(DECOR)
     str+="\tfor (i=0;i<{};i++) {{\n".format(N)
     str+="\t\td|=c[i];\n\t}\n"
-    str+="\treturn ((spint)1 & ((d-(spint)1)>>{}u));\n}}\n".format(base)
+    str+="\tw=(int)((d-(spint)1)>>{}u);\n".format(base)
+    str+="\tw=w^(w-1);\n"
+    str+="\tw=(w+1)>>1;\n"
+    str+="\treturn w;\n"
+    str+="}\n"
     return str
 
 #test for lexically less than
@@ -1292,7 +1299,7 @@ def modimp() :
     str+="\tfor (i=0;i<{};i++) {{\n".format(Nbytes)
     str+="\t\tmodshl{}(8,a);\n".format(DECOR)
     str+="\t\ta[0]+=(spint)(unsigned char)b[i];\n\t}\n"
-    str+="\tres=(int)modfsb{}(a);\n".format(DECOR)
+    str+="\tres=modfsb{}(a);\n".format(DECOR)
     str+="\tnres{}(a,a);\n".format(DECOR)
     str+="\treturn res;\n"
     str+="}\n"
@@ -1317,12 +1324,14 @@ def modcmp() :
         str+="static "
     str+="int modcmp{}(const spint *a,const spint *b) {{\n".format(DECOR)
     str+="\tspint c[{}],d[{}];\n".format(N,N)
-    str+="\tint i,eq=1;\n"
+    str+="\tint i,w,eq=-1;\n"
     str+="\tredc{}(a,c);\n".format(DECOR)
     str+="\tredc{}(b,d);\n".format(DECOR)
     str+="\tfor (i=0;i<{};i++) {{\n".format(N)
-    str+="\t\teq&=(((c[i]^d[i])-1)>>{})&1;\n\t}}\n".format(base)
-    str+="\treturn eq;\n"
+    str+="\t\teq&=((c[i]^d[i])-(spint)1)>>{};\n\t}}\n".format(base)
+    str+="\tw=eq^(eq-1);\n"
+    str+="\tw=(w+1)>>1;\n"
+    str+="\treturn w;\n"
     str+="}\n"
     return str
 

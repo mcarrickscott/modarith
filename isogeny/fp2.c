@@ -110,12 +110,12 @@ void fp2_times_i(fp2 *x,fp2 *z)
 
 int fp2_is0(fp2 *x) 
 {
-    return (modis0(&(x->a)) && modis0(&(x->b)));
+    return (modis0(&(x->a)) & modis0(&(x->b)));
 }
 
 int fp2_is1(fp2 *x) 
 {
-    return (modis1(&(x->a)) && modis0(&(x->b)));
+    return (modis1(&(x->a)) & modis0(&(x->b)));
 }
 
 // test x less than y
@@ -139,7 +139,7 @@ int fp2_imag(fp2 *x,fp *i)
 
 int fp2_cmp(fp2 *x,fp2 *y)
 {
-    return (modcmp(&(x->a),&(y->a)) && modcmp(&(x->b),&(y->b)));
+    return (modcmp(&(x->a),&(y->a)) & modcmp(&(x->b),&(y->b)));
 }
 
 void fp2_inv(fp2 *x,const fp *h,fp2 *z) 
@@ -202,7 +202,7 @@ void fp2_sqrt(fp2 *x,const fp *h,fp2 *z)
     fp w1,w2,w3,w4,hint;
     fp2 nz;
     int sgn,qr;
-    if (fp2_is0(x) || fp2_is1(x)) return;
+    if (fp2_is0(x) | fp2_is1(x)) return;
     fp2_cpy(x,z);
     
     modsqr(&(z->b),&w1);

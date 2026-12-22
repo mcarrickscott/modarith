@@ -229,7 +229,7 @@ pub fn VERIFY(public: &[u8],m:&[u8],sig:&[u8]) -> bool {
     buff.reverse();
     let mut sign=(sig[BYTES]>>7) as usize;
     ecnset(sign,None,Some(&buff),&mut R);
-    if ecnisinf(&R) {
+    if ecnisinf(&R) == 1 {
         return false;
     }
 
@@ -240,7 +240,7 @@ pub fn VERIFY(public: &[u8],m:&[u8],sig:&[u8]) -> bool {
     buff.reverse();
     sign=((public[BYTES]>>7)&1) as usize;
     ecnset(sign,None,Some(&buff),&mut Q);
-    if ecnisinf(&Q) {
+    if ecnisinf(&Q) == 1 {
         return false;
     }
 
@@ -268,13 +268,13 @@ pub fn VERIFY(public: &[u8],m:&[u8],sig:&[u8]) -> bool {
 
     reduce(&h,&mut u); modneg(&mut u); modexp(&u,&mut sh);
 
-    if !modimp(&buff,&mut u) {
+    if modimp(&buff,&mut u) == 0 {
         return false;  // out of range
     }
     ecncof(&mut G); ecncof(&mut R); ecncof(&mut Q);
     Q=ecnmul2(&buff,&G,&sh,&Q);
 
-    if ecncmp(&R,&Q) {
+    if ecncmp(&R,&Q) == 1 {
         return true;
     }
     return false;

@@ -64,7 +64,7 @@ fn printhex(array: &[u8]) {
 
 // output a point (x,y)
 fn outputxy(P: &mut ECP) {
-    if ecnisinf(P) {
+    if ecnisinf(P) == 1 {
         println!("P= O");
     } else {
         let mut x: [u8; FBYTES] = [0; FBYTES]; 
@@ -191,7 +191,7 @@ fn main() {
     ecncpy(&P,&mut Q); 
     
     ecnmul(&r,&mut P);
-    if ecnisinf(&P) {
+    if ecnisinf(&P) == 1 {
         println!("MUL test passed OK");
     } else {
         println!("MUL test FAILED");
@@ -199,7 +199,7 @@ fn main() {
     from_hex(&r1,&mut a);
     from_hex(&r2,&mut b);
     P=ecnmul2(&a,&Q,&b,&Q);
-    if ecnisinf(&P) {
+    if ecnisinf(&P) == 1 {
         println!("MUL2 test passed OK");
     } else {
         println!("MUL2 test FAILED");

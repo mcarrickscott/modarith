@@ -78,15 +78,15 @@ impl Fp2 {
     }
 
 // test self=0 ? 
-    fn is0(&self) -> bool {
-        modis0(&self.a) && modis0(&self.b)
+    fn is0(&self) -> usize {
+        modis0(&self.a) & modis0(&self.b)
     }
 
-    fn is1(&self) -> bool {
-        modis1(&self.a) && modis0(&self.b)
+    fn is1(&self) -> usize {
+        modis1(&self.a) & modis0(&self.b)
     }
 // test self less than y
-    fn ltn(&self,y: Fp2) -> bool
+    fn ltn(&self,y: Fp2) -> usize
     {
         let m=modltn(&self.b,&y.b);
         let n=modcmp(&self.b,&y.b);
@@ -104,8 +104,8 @@ impl Fp2 {
         modimp(y,&mut self.b);
     }
 
-    fn cmp(&self,x: &Fp2) -> bool {
-        modcmp(&self.a,&x.a) && modcmp(&self.b,&x.b)
+    fn cmp(&self,x: &Fp2) -> usize {
+        modcmp(&self.a,&x.a) & modcmp(&self.b,&x.b)
     }
 
     fn cmv(&mut self,d: usize,x:&Fp2) {
@@ -242,7 +242,7 @@ impl Fp2 {
         modmul(&w1,&mut self.b);
     }
 
-    fn qr(&self,h:Option<&Fp>) -> bool {
+    fn qr(&self,h:Option<&Fp>) -> usize {
         let mut w1: Fp = modnew(0);    
         let mut w2: Fp = modnew(0);
         modcpy(&self.a,&mut w1); modsqr(&mut w1);
@@ -257,7 +257,7 @@ impl Fp2 {
         let mut w3: Fp = modnew(0);    
         let mut w4: Fp = modnew(0);
         let mut hint: Fp = modnew(0);
-        if self.is0() || self.is1() {
+        if (self.is0() | self.is1())==1 {
            return;
         }
         modcpy(&self.a,&mut w1); modsqr(&mut w1);
@@ -345,7 +345,7 @@ fn main() {
         w1.copy(&y); w1.sqr();   // w1=y^2
         z.add(&w1);              // z=x^2
         w2.copy(&x); w2.sqr();
-        if z.cmp(&w2) {
+        if z.cmp(&w2)==1 {
             println!("passed 1");
         } else {
             println!("failed 1");
@@ -365,7 +365,7 @@ fn main() {
             x.add(&y);
         }
         x.sub(&w1);
-        if x.is0() {
+        if x.is0()==1 {
             println!("passed 2");
         } else {
             println!("failed 2");

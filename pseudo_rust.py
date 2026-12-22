@@ -196,13 +196,13 @@ def modfsb(n,base) :
         str+="#[inline]\n"
     if makepublic :
         str+="pub "
-    str+="fn modfsb(n: &mut[SPINT;{}]) -> SPINT {{\n".format(N)
+    str+="fn modfsb(n: &mut[SPINT;{}]) -> usize {{\n".format(N)
     #str+="\tlet q=(1 as SPINT)<<{};\n".format(base)
     str+=subp(1)
     str+="\tlet carry=prop(n);\n"
     str+=caddp(1)
     str+="\tprop(n);\n"
-    str+="\treturn carry&1;\n}\n"
+    str+="\treturn (carry&1) as usize;\n}\n"
     return str
 
 #modular addition
@@ -770,7 +770,7 @@ def modqr() :
     str="//Test for quadratic residue \n"
     if makepublic :
         str+="pub "
-    str+="fn modqr(h: Option<&[SPINT;{}]>,x: &[SPINT;{}]) -> bool {{\n".format(N,N)
+    str+="fn modqr(h: Option<&[SPINT;{}]>,x: &[SPINT;{}]) -> usize {{\n".format(N,N)
     str+="\tlet mut r: [SPINT; {}] = [0; {}];\n".format(N,N)
     str+="\tif let Some(hint) = h {\n"
     str+="\t\tmodcpy(&hint,&mut r);\n"
@@ -783,7 +783,7 @@ def modqr() :
         str+="\tmodnsqr(&mut r,{});\n".format(PM1D2-1)
         #str+="\tfor _i in 0..{}-1 {{\n".format(PM1D2)
         #str+="\t\tmodsqr(&mut r);\n\t}\n"
-    str+="\treturn modis1(&r) || modis0(x);\n}\n"
+    str+="\treturn modis1(&r) | modis0(x);\n}\n"
     return str
 
 #modular square root
@@ -821,7 +821,7 @@ def modsqrt() :
         #str+="\t\tfor _ in 1..k-1 { \n"
         #str+="\t\t\tmodsqr(&mut b);\n\t\t}\n"
 
-        str+="\t\tlet d= 1 - (modis1(&b) as usize);\n"
+        str+="\t\tlet d= 1 - modis1(&b);\n"
         str+="\t\tmodcpy(&z,&mut v);\n"
         str+="\t\tmodmul(&s,&mut v);\n"
         str+="\t\tmodcmv(d,&v,&mut s);\n"
@@ -838,36 +838,44 @@ def modis1(n,base) :
     str="//is unity?\n"
     if makepublic :
         str+="pub "
-    str+="fn modis1(a: &[SPINT;{}]) -> bool {{\n".format(N)
+    str+="fn modis1(a: &[SPINT;{}]) -> usize {{\n".format(N)
     str+="\tlet mut c: [SPINT; {}] = [0; {}];\n".format(N,N)
-    str+="\tlet mut d=0 as SSPINT;\n"
+    str+="\tlet mut d=0 as usize;\n"
     str+="\tmodcpy(a,&mut c);\n"
     str+="\tredc(&mut c);\n"
     str+="\tfor i in 1..{} {{\n".format(N)
-    str+="\t\td|=c[i] as SSPINT;\n\t}\n"
-    str+="\tlet c0=c[0] as SSPINT;\n"
-    str+="\treturn (1 & ((d-1)>>{}) & (((c0^1)-1)>>{})) != 0;\n}}\n".format(base,base)
-    return str
+    str+="\t\td|=c[i] as usize;\n\t}\n"
+    str+="\tlet c0=c[0] as usize;\n"
+    str+="\tlet mut w=((d-1)&((c0^1)-1)) >> {};\n".format(base)
+    str+="\tw=w^(w-1);\n"
+    str+="\tw=(w+1)>>1;\n"
+    str+="\treturn w;\n"
+    str+="}\n"
+    return str 
 
 def modis0(n,base) :
     str="//is zero?\n"
     if makepublic :
         str+="pub "
-    str+="fn modis0(a: &[SPINT;{}]) -> bool {{\n".format(N)
+    str+="fn modis0(a: &[SPINT;{}]) -> usize {{\n".format(N)
     str+="\tlet mut c: [SPINT; {}] = [0; {}];\n".format(N,N)
-    str+="\tlet mut d=0 as SSPINT;\n"
+    str+="\tlet mut d=0 as usize;\n"
     str+="\tmodcpy(a,&mut c);\n"
     str+="\tredc(&mut c);\n"
     str+="\tfor i in 0..{} {{\n".format(N)
-    str+="\t\td|=c[i] as SSPINT;\n\t}\n"
-    str+="\treturn (1 & ((d-1)>>{})) != 0;\n}}\n".format(base)
+    str+="\t\td|=c[i] as usize;\n\t}\n"
+    str+="\tlet mut w=(d-1)>>{};\n".format(base)
+    str+="\tw=w^(w-1);\n"
+    str+="\tw=(w+1)>>1;\n"
+    str+="\treturn w;\n"
+    str+="}\n"
     return str    
 
 def modltn() :
     str="//is lexically less than?\n"
     if makepublic :
         str+="pub "
-    str+="fn modltn(a: &[SPINT;{}],b: &[SPINT;{}]) -> bool {{\n".format(N,N)
+    str+="fn modltn(a: &[SPINT;{}],b: &[SPINT;{}]) -> usize {{\n".format(N,N)
     str+="\tlet mut c: [SPINT; {}] = [0; {}];\n".format(N,N)
     str+="\tlet mut d: [SPINT; {}] = [0; {}];\n".format(N,N)
     str+="\tmodcpy(a,&mut c);\n"
@@ -876,7 +884,7 @@ def modltn() :
     str+="\tredc(&mut d);\n"
     str+="\tfor i in 0..{} {{\n".format(N)
     str+="\t\tc[i]-=d[i];\n\t}\n"
-    str+="\treturn (prop(&mut c)&1)!=0;\n"
+    str+="\treturn (prop(&mut c)&1) as usize;\n"
     str+="}\n"
     return str
 
@@ -1092,7 +1100,7 @@ def modimp() :
     str="//import from byte array\n"
     if makepublic :
         str+="pub "
-    str+="fn modimp(b: &[u8], a: &mut [SPINT;{}]) -> bool {{\n".format(N)
+    str+="fn modimp(b: &[u8], a: &mut [SPINT;{}]) -> usize {{\n".format(N)
     str+="\tfor i in 0..{} {{\n".format(N)
     str+="\t\ta[i]=0;\n\t}\n"
     str+="\tfor i in 0..{} {{\n".format(Nbytes)
@@ -1100,7 +1108,7 @@ def modimp() :
     str+="\t\ta[0]+=b[i] as SPINT;\n\t}\n"
     str+="\tlet res=modfsb(a);\n"
     str+="\tnres(a);\n"
-    str+="\treturn res==1;\n}\n"
+    str+="\treturn res;\n}\n"
     return str 
 
 #get sign (parity)
@@ -1120,15 +1128,18 @@ def modcmp() :
     str="//return true if equal\n"
     if makepublic :
         str+="pub "
-    str+="fn modcmp(a: &[SPINT;{}],b: &[SPINT;{}]) -> bool {{\n".format(N,N)
+    str+="fn modcmp(a: &[SPINT;{}],b: &[SPINT;{}]) -> usize {{\n".format(N,N)
     str+="\tlet mut c:[SPINT;{}]=[0;{}];\n".format(N,N)
     str+="\tlet mut d:[SPINT;{}]=[0;{}];\n".format(N,N)
-    str+="\tlet mut eq=1;\n"
+    str+="\tlet mut eq=usize::MAX;\n"
     str+="\tmodcpy(a,&mut c); redc(&mut c);\n"
     str+="\tmodcpy(b,&mut d); redc(&mut d);\n"
     str+="\tfor i in 0..{} {{\n".format(N)
-    str+="\t\teq&=(((c[i]^d[i])-1)>>{})&1;\n\t}}\n".format(base)
-    str+="\treturn eq==1;\n"
+    str+="\t\teq&=(((c[i]^d[i])-1)>>{}) as usize;\n\t}}\n".format(base)
+# the ending here is to obscure the return value from compiler. Could be other than 0 or 1.
+    str+="\tlet mut w=eq^(eq-1);\n"
+    str+="\tw=(w+1)>>1;\n"
+    str+="\treturn w;\n"
     str+="}\n"
     return str 
 

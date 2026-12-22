@@ -203,12 +203,13 @@ def prop(n,base) :
 #final subtract
 def modfsb(n,base) : 
     str="//Montgomery final subtract\n"
+    str+="//returns 1 if in range, else 0\n"
     str+="#[allow(unused_variables)]\n"
     if inline :
         str+="#[inline]\n"
     if makepublic :
         str+="pub "
-    str+="fn modfsb(n: &mut Fp) -> SPINT {\n"
+    str+="fn modfsb(n: &mut Fp) -> usize {\n"
     str+="\tmodfix(n);\n"
     str+="\tlet e=0;\n"
     str+=subp()
@@ -216,7 +217,7 @@ def modfsb(n,base) :
     str+=caddp()
     str+="\tprop(n);\n"
     str+="\tn.e=0;\n"
-    str+="\treturn carry&1;\n}\n"
+    str+="\treturn (carry&1) as usize;\n}\n"
     return str
 
 #modular addition
@@ -663,7 +664,7 @@ def modqr() :
     str="//Test for quadratic residue \n"
     if makepublic :
         str+="pub "
-    str+="fn modqr(h: Option<&Fp>,x: &Fp) -> bool {\n"
+    str+="fn modqr(h: Option<&Fp>,x: &Fp) -> usize {\n"
     str+="\tlet mut r=modnew(0);\n"
     str+="\tif let Some(hint) = h {\n"
     str+="\t\tmodcpy(&hint,&mut r);\n"
@@ -672,7 +673,7 @@ def modqr() :
     str+="\t}\n" 
     str+="\tmodsqr(&mut r);\n"
     str+="\tmodmul(&x,&mut r);\n"
-    str+="\treturn modis1(&r) || modis0(x) ;\n}\n"
+    str+="\treturn modis1(&r) | modis0(x) ;\n}\n"
     return str
 
 def modsqrt() :
@@ -698,36 +699,44 @@ def modis1(n,base) :
     str="//is unity?\n"
     if makepublic :
         str+="pub "
-    str+="fn modis1(a: &Fp) -> bool {\n"
+    str+="fn modis1(a: &Fp) -> usize {\n"
     str+="\tlet mut c: Fp=modnew(0);\n"
-    str+="\tlet mut d=0 as SSPINT;\n"
+    str+="\tlet mut d=0 as usize;\n"
     str+="\tmodcpy(a,&mut c);\n"
     str+="\tredc(&mut c);\n"
     str+="\tfor i in 1..{} {{\n".format(N)
-    str+="\t\td|=c.w[i] as SSPINT;\n\t}\n"
-    str+="\tlet c0=c.w[0] as SSPINT;\n"
-    str+="\treturn (1 & ((d-1)>>{}) & (((c0^1)-1)>>{})) != 0;\n}}\n".format(base,base)
-    return str
+    str+="\t\td|=c.w[i] as usize;\n\t}\n"
+    str+="\tlet c0=c.w[0] as usize;\n"
+    str+="\tlet mut w=((d-1)&((c0^1)-1)) >> {};\n".format(base)
+    str+="\tw=w^(w-1);\n"
+    str+="\tw=(w+1)>>1;\n"
+    str+="\treturn w;\n"
+    str+="}\n"
+    return str  
 
 def modis0(n,base) :
     str="//is zero?\n"
     if makepublic :
         str+="pub "
-    str+="fn modis0(a: &Fp) -> bool {\n"
+    str+="fn modis0(a: &Fp) -> usize {\n"
     str+="\tlet mut c: Fp=modnew(0);\n"
-    str+="\tlet mut d=0 as SSPINT;\n"
+    str+="\tlet mut d=0 as usize;\n"
     str+="\tmodcpy(a,&mut c);\n"
     str+="\tredc(&mut c);\n"
     str+="\tfor i in 0..{} {{\n".format(N)
-    str+="\t\td|=c.w[i] as SSPINT;\n\t}\n"
-    str+="\treturn (1 & ((d-1)>>{})) != 0;\n}}\n".format(base)
+    str+="\t\td|=c.w[i] as usize;\n\t}\n"
+    str+="\tlet mut w=(d-1)>>{};\n".format(base)
+    str+="\tw=w^(w-1);\n"
+    str+="\tw=(w+1)>>1;\n"
+    str+="\treturn w;\n"
+    str+="}\n"
     return str    
 
 def modltn() :
     str="//is lexically less than?\n"
     if makepublic :
         str+="pub "
-    str+="fn modltn(a: &Fp,b: &Fp) -> bool {\n"
+    str+="fn modltn(a: &Fp,b: &Fp) -> usize {\n"
     str+="\tlet mut c: Fp=modnew(0);\n"
     str+="\tlet mut d: Fp=modnew(0);\n"
     str+="\tmodcpy(a,&mut c);\n"
@@ -736,7 +745,7 @@ def modltn() :
     str+="\tredc(&mut d);\n"
     str+="\tfor i in 0..{} {{\n".format(N)
     str+="\t\tc.w[i]-=d.w[i];\n\t}\n"
-    str+="\treturn (prop(&mut c)&1)!=0;\n"
+    str+="\treturn (prop(&mut c)&1) as usize;\n"
     str+="}\n"
     return str
 
@@ -991,7 +1000,7 @@ def modimp() :
     str="//import from byte array\n"
     if makepublic :
         str+="pub "
-    str+="fn modimp(b: &[u8], a: &mut Fp) -> bool {\n"
+    str+="fn modimp(b: &[u8], a: &mut Fp) -> usize {\n"
     str+="\tfor i in 0..{} {{\n".format(N)
     str+="\t\ta.w[i]=0;\n\t}\n"
     str+="\tfor i in 0..{} {{\n".format(Nbytes)
@@ -999,7 +1008,7 @@ def modimp() :
     str+="\t\ta.w[0]+=b[i] as SPINT;\n\t}\n"
     str+="\tlet res=modfsb(a);\n"
     str+="\tnres(a);\n"
-    str+="\treturn res==1;\n}\n"
+    str+="\treturn res;\n}\n"
     return str 
 
 #get sign (parity)
@@ -1019,15 +1028,18 @@ def modcmp() :
     str="//return true if equal\n"
     if makepublic :
         str+="pub "
-    str+="fn modcmp(a: &Fp,b: &Fp) -> bool {\n"
+    str+="fn modcmp(a: &Fp,b: &Fp) -> usize {\n"
     str+="\tlet mut c:Fp=modnew(0);\n"
     str+="\tlet mut d:Fp=modnew(0);\n"
-    str+="\tlet mut eq=1;\n"
+    str+="\tlet mut eq=usize::MAX;\n"
     str+="\tmodcpy(a,&mut c); redc(&mut c);\n"
     str+="\tmodcpy(b,&mut d); redc(&mut d);\n"
     str+="\tfor i in 0..{} {{\n".format(N)
-    str+="\t\teq&=(((c.w[i]^d.w[i])-1)>>{})&1;\n\t}}\n".format(base)
-    str+="\treturn eq==1;\n"
+    str+="\t\teq&=(((c.w[i]^d.w[i])-1)>>{}) as usize;\n\t}}\n".format(base)
+# the ending here is to obscure the return value from compiler. Could be other than 0 or 1.
+    str+="\tlet mut w=eq^(eq-1);\n"
+    str+="\tw=(w+1)>>1;\n"
+    str+="\treturn w;\n"
     str+="}\n"
     return str 
 

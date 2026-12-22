@@ -118,7 +118,7 @@ It is strongly recommended that the generated assembly language be closely studi
 Some testing of code correctness is carried out by the scripts themselves. However field arithmetic can be further tested against a range of corner/edge cases using the Python script *edge.py*. See the comments at the start of that file for details.
 
 
-# New - automatic generation of Edwards or Weierstrass curve API code in C
+# Automatic generation of Edwards or Weierstrass curve API code in C
 
 1. Copy all code from this directory to a working directory.
 2. Run the python script curve.py, selecting curve name and wordlength (32 or 64 bit). The curve will be in either Edwards or Weierstrass form. Edit this script to add your own curve
@@ -139,6 +139,8 @@ Support for standard SHA2 and SHA3 hashing algorithms is provided in *hash.c* an
 
 Note that this intermediate API only provides the elliptic curve functionality. A higher level algorithm API (like that provided for ed448 EdDSA signature) would use this API while itself providing additional algorithm specific random number and hashing functionality. It may also use the *monty.py* script to generate code to perform arithmetic modulo the prime group order, if so required by the algorithm.
 
+Make sure to copy fresh copies of *curve.h*, *edwards.c* and *weierstrass.c* from source to the working directory after each test.
+
 ## Quickstart 2 (EdDSA):-
 
 	python3 curve.py 64 ED448
@@ -155,6 +157,8 @@ Note that this intermediate API only provides the elliptic curve functionality. 
 
 Copy all code from this directory to a working directory, and move to that directory. Create a standard rust project, named "ecc".
 
+Make sure to copy fresh copies of *edwards.rs* and *weierstrass.rs* from source to the working directory after each test.
+
 	cargo new ecc
 
 Replace the default *Cargo.toml* file with the one provided. 
@@ -164,6 +168,7 @@ Copy *testcurve.rs* and *hash.rs* into the rust project src subdirectory. Delete
 In the working directory
 
 	python3 curve_rust.py 64 ED25519
+
 Copy *edwards.rs* into the rust project src subdirectory. 
 
 	cd ecc
