@@ -271,12 +271,9 @@ def modsubf(n,m,base) :
     str+="fn modsubf(b: &[SPINT;{}],n: &mut [SPINT;{}]) {{\n".format(N,N)
     for i in range(0,N) :
         str+="\tn[{}]=n[{}]-b[{}];\n".format(i,i,i)
-    if not veryfastsub :
-        str+=addp(2)
-        str+="\tprop(n);\n"    
-    else :
-        for i in range(0,N) :
-            str+="\tn[{}]+=0x{:x};\n".format(i,pdg[i])   # 2p+a-b without carry propagation, but all individual limbs of result > 0 
+    str+=addp(2)
+    str+="\tprop(n);\n"    
+
     str+="\treturn;\n}\n"
     return str
 
@@ -1484,51 +1481,31 @@ if not overflow :
         print("Fully Exploitable Pseudo-Mersenne detected")
 
 veryfastadd=False
-veryfastsub=False
 
 if overflow :
     if 4*b*b*(N+1) < 2**limit :
         veryfastadd=True
-    if 9*b*b*(N+1) < 2**limit :
-        veryfastsub=True
 else:
     if 4*b*b*mm*N < 2**limit :
         veryfastadd=True
-    if 9*b*b*mm*N < 2**limit :
-        veryfastsub=True    
 
-# dont sacrifice these feature for fast add/subs
+# dont sacrifice these feature for fast adds
 if EPM:
     if 2*b*mm >= 2**WL :
         veryfastadd=False
-    if 3*b*mm >= 2**WL :
-        veryfastsub=False
 
 if overflow and not bad_overflow :
     if 4*b*b*(N-1) >= 2**(limit-3) :
         veryfastadd=False
-    if 9*b*b*(N-1) >= 2**(limit-3) :
-        veryfastsub=False
 
 if veryfastadd :
-    print("Very fast modular addition possible")
-if veryfastsub :
-    print("Very fast modular subtraction possible")
-
-if veryfastsub:
-# process prime limbs so that 2*limb>radix
-    pdg=makebig(p,base,N)
-    for i in range(0,N) :
-        pdg[i]*=2       # limbs of 2p    
+    print("Very fast modular addition possible") 
 
 # faster reduction
 fred=False
 mulp=1
 if veryfastadd :
     mulp=4
-if veryfastsub :
-    mulp=9
-
 if (N+1)*mulp*(b-1)*mm < 2**WL :
     fred=True
     print("Tighter reduction")

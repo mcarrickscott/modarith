@@ -1724,7 +1724,7 @@ else:
     if 4*b*b*mm*N < 2**limit :
         veryfastadd=True
 
-# dont sacrifice these feature for fast add/subs
+# dont sacrifice these feature for fast adds
 if EPM:
     if 2*b*mm >= 2**WL :
         veryfastadd=False

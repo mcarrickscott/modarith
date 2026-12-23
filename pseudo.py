@@ -1728,7 +1728,7 @@ else:
         veryfastadd=True
 
 
-# don't sacrifice these feature for fast add/subs
+# don't sacrifice these feature for fast adds
 if EPM:
     if 2*b*mm >= 2**WL :
         veryfastadd=False
