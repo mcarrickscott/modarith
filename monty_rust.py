@@ -474,12 +474,10 @@ def modsubf(n,base) :
     
     for i in range(0,N) :
         str+="\tn[{}]=n[{}]-b[{}];\n".format(i,i,i)
-    if not veryfastsub :
-        str+=addp(2)
-        str+="\tprop(n);\n"    
-    else :
-        for i in range(0,N) :
-            str+="\tn[{}]+=0x{:x};\n".format(i,pdg[i])
+
+    str+=addp(2)
+    str+="\tprop(n);\n"    
+
     str+="\treturn;\n}\n"
     return str
 
@@ -2062,33 +2060,6 @@ if nppp*(2**base-1)**2 < 2**limit :
     veryfastadd=True
     print("Very fast modular addition possible")
 
-veryfastsub=False
-nppp=npp+9*N+1  # can we afford some more extreme lazy reduction? 3x3=9, plus one for carry-in
-if nppp*(2**base-1)**2 < 2**limit :
-    veryfastsub=True
-
-if veryfastsub:
-# process prime limbs so that 2*limb>radix
-    pdg=makebig(p,base,N)
-    for i in range(0,N) :
-        pdg[i]*=2       # limbs of 2p      
-    dec=0
-    twiddle=False
-    for i in range(0,N-1) :
-        d=pdg[i]-dec
-        dec=0
-        if d<b :
-            twiddle=True
-            d+=b
-            dec+=1
-        pdg[i]=d
-    pdg[N-1]-=dec   
-#    for i in range(0,N) :
-#        print(hex(pdg[i]))
-    if not twiddle :
-    	print("Very fast modular subtraction possible")
-    else :
-    	print("Very fast modular subtraction possible after pre-processing prime limbs")
 # get M for pseudo-Mersenne 2^n-M
 M=0
 if PM :

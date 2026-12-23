@@ -306,12 +306,10 @@ def modsubf(n,m) :
 
     for i in range(0,N) :
         str+="\tn[{}]=a[{}]-b[{}];\n".format(i,i,i)
-    if not veryfastsub :
-        str+=addp(2)
-        str+="\t(void)prop(n);\n" 
-    else :
-        for i in range(0,N) :
-            str+="\tn[{}]+=0x{:x};\n".format(i,pdg[i])
+
+    str+=addp(2)
+    str+="\t(void)prop(n);\n" 
+
     str+="}\n"
     return str
 
@@ -1535,12 +1533,6 @@ if karatsuba :
 else : 
     print("Using standard Comba for modmul")
 
-# faster reduction
-fred=False
-if (N+1)*(b-1)*mm < 2**WL :
-    fred=True
-    print("Tighter reduction")
-
 overflow=False
 bad_overflow=False
 if b*b*mm*N >= 2**(limit) :
@@ -1558,42 +1550,36 @@ if not overflow :
         print("Fully Exploitable Pseudo-Mersenne detected")
 
 veryfastadd=False
-veryfastsub=False
 
 if overflow :
     if 4*b*b*(N+1) < 2**limit :
         veryfastadd=True
-    if 9*b*b*(N+1) < 2**limit :
-        veryfastsub=True
 else:
     if 4*b*b*mm*N < 2**limit :
-        veryfastadd=True
-    if 9*b*b*mm*N < 2**limit :
-        veryfastsub=True    
+        veryfastadd=True 
 
 # dont sacrifice these feature for fast add/subs
 if EPM:
     if 2*b*mm >= 2**WL :
         veryfastadd=False
-    if 3*b*mm >= 2**WL :
-        veryfastsub=False
 
 if overflow and not bad_overflow :
     if 4*b*b*(N-1) >= 2**(limit-3) :
         veryfastadd=False
-    if 9*b*b*(N-1) >= 2**(limit-3) :
-        veryfastsub=False
 
 if veryfastadd :
     print("Very fast modular addition possible")
-if veryfastsub :
-    print("Very fast modular subtraction possible")
 
-if veryfastsub:
-# process prime limbs so that 2*limb>radix
-    pdg=makebig(p,base,N)
-    for i in range(0,N) :
-        pdg[i]*=2       # limbs of 2p    
+
+# faster reduction
+fred=False
+mulp=1
+if veryfastadd :
+    mulp=4
+
+if (N+1)*mulp*(b-1)*mm < 2**WL :
+    fred=True
+    print("Tighter reduction")
 
 # Do we need to propagate carries a bit further?
 carry_on=False

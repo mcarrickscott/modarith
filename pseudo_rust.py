@@ -1466,11 +1466,6 @@ if karatsuba :
 else : 
     print("Using standard Comba for modmul")
 
-# faster reduction
-fred=False
-if (N+1)*(b-1)*mm < 2**WL :
-    fred=True
-    print("Tighter reduction")
 
 overflow=False
 bad_overflow=False
@@ -1525,6 +1520,18 @@ if veryfastsub:
     pdg=makebig(p,base,N)
     for i in range(0,N) :
         pdg[i]*=2       # limbs of 2p    
+
+# faster reduction
+fred=False
+mulp=1
+if veryfastadd :
+    mulp=4
+if veryfastsub :
+    mulp=9
+
+if (N+1)*mulp*(b-1)*mm < 2**WL :
+    fred=True
+    print("Tighter reduction")
 
 # Do we need to propagate carries a bit further?
 carry_on=False

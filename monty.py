@@ -483,13 +483,9 @@ def modsubf(n) :
     for i in range(0,N) :
         str+="\tn[{}]=a[{}]-b[{}];\n".format(i,i,i)
 
-    if not veryfastsub :
-        str+=addp(2)    # if a,b < 2p then  0 < 2p+a-b < 4p
-        str+="\t(void)prop(n);\n" 
-    else :
-        for i in range(0,N) :
-            str+="\tn[{}]+=0x{:x};\n".format(i,pdg[i])   # 2p+a-b without carry propagation, but all individual limbs of result > 0
-                                                         # each limb < 3b
+    str+=addp(2)    # if a,b < 2p then  0 < 2p+a-b < 4p
+    str+="\t(void)prop(n);\n" 
+
     str+="}\n"
     return str
 
@@ -2219,34 +2215,6 @@ nppp=npp+4*N+1  # can we afford some more extreme lazy reduction? 2x2=4, plus on
 if nppp*(2**base-1)**2 < 2**limit :
     veryfastadd=True
     print("Very fast modular addition possible")
-
-veryfastsub=False
-nppp=npp+9*N+1  # can we afford some more extreme lazy reduction? 3x3=9, plus one for carry-in
-if nppp*(2**base-1)**2 < 2**limit :
-    veryfastsub=True
-
-if veryfastsub:
-# process prime limbs so that 2*limb>radix
-    pdg=makebig(p,base,N)
-    for i in range(0,N) :
-        pdg[i]*=2       # limbs of 2p      
-    dec=0
-    twiddle=False
-    for i in range(0,N-1) :
-        d=pdg[i]-dec
-        dec=0
-        if d<b :
-            twiddle=True
-            d+=b
-            dec+=1
-        pdg[i]=d
-    pdg[N-1]-=dec   
-#    for i in range(0,N) :
-#        print(hex(pdg[i]))
-    if not twiddle :
-    	print("Very fast modular subtraction possible")
-    else :
-    	print("Very fast modular subtraction possible after pre-processing prime limbs")
 
 # get M for pseudo-Mersenne 2^n-M
 M=0
