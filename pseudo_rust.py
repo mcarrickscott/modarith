@@ -107,7 +107,7 @@ def remove_unused() :
     return found
 
 # Determine optimal radix
-def getbase(n) :
+def getbase(n,m) :
     limbs=int(n/WL)
 
     while (True) :
@@ -119,6 +119,10 @@ def getbase(n) :
             base=base+1
         if base>WL-3 :
             continue
+        ex=limbs*base-n
+        if m*2**ex>=2**base :
+            #print("It happened")
+            continue;
         if limbs*(2**base-1)**2 < 2**limit :
             break
     return base
@@ -1393,9 +1397,9 @@ if n<120 or pow(3,p-1,p)!=1 :
 #    print("Modulus probably too big for 16-bit processor")
 #    exit(1)
 
-if base==0 :
-    base=getbase(n)   # use default radix
 m=2**n-p
+if base==0 :
+    base=getbase(n,m)   # use default radix
 b=2**base
 
 # find biggest power of 2 which divides p-1
@@ -1469,7 +1473,8 @@ bad_overflow=False
 if b*b*mm*N >= 2**(limit) :
     overflow=True
     print("Possibility of overflow... using alternate method")
-    if b*b*(N-1) >= 2**(limit-3) :
+    #if b*b*N+b*N*(mm+1) >= 2**limit or (b-1)*(N+1) >= 2**WL :
+    if (b-1)*(N+1) >= 2**WL :  # if hi does not fit in a word
         bad_overflow=True
         print("Overflow requires extra resource")
 
@@ -1480,26 +1485,23 @@ if not overflow :
         EPM=True
         print("Fully Exploitable Pseudo-Mersenne detected")
 
-veryfastadd=False
+veryfastadd=True
 
 if overflow :
-    if 4*b*b*(N+1) < 2**limit :
-        veryfastadd=True
+    if if 4*b*b*(N+1) >= 2**limit or 4*(b-1)*N+b-1 >= 2**WL :
+        veryfastadd=False
 else:
-    if 4*b*b*mm*N < 2**limit :
-        veryfastadd=True
+    if 4*b*b*mm*N >= 2**limit :
+        veryfastadd=False
 
-# dont sacrifice these feature for fast adds
+# don't sacrifice these feature for fast adds
 if EPM:
     if 2*b*mm >= 2**WL :
         veryfastadd=False
 
-if overflow and not bad_overflow :
-    if 4*b*b*(N-1) >= 2**(limit-3) :
-        veryfastadd=False
-
+# faster reduction
 if veryfastadd :
-    print("Very fast modular addition possible") 
+    print("Very fast modular addition possible")
 
 # faster reduction
 fred=False
