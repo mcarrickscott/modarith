@@ -1842,7 +1842,7 @@ if not overflow :
 veryfastadd=True
 
 if overflow :
-    if if 4*b*b*(N+1) >= 2**limit or 4*(b-1)*N+b-1 >= 2**WL :
+    if 4*b*b*(N+1) >= 2**limit or 4*(b-1)*N+b-1 >= 2**WL :
         veryfastadd=False
 else:
     if 4*b*b*mm*N >= 2**limit :
